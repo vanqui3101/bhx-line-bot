@@ -137,6 +137,16 @@ SNACK_DAI_TIEC_RE = [re.compile(p) for p in (
     r"SWING.*NY ?STEAK", r"O'? ?STAR.*KIM ?CHI", r"O'? ?STAR.*TẢO BIỂN", r"KING MARINE", r"MASITA",
     r"O'? ?STAR.*MAYO", r"KARAMUCHO.*PH[OÔ] ?MAI", r"O'? ?STAR.*TRỨNG MUỐI", r"KARAMUCHO.*KHOAI TÂY.*CAY")]
 
+# (29/11/2026) Đại tiệc snack CN tuần 2 (29/11): TẤT CẢ snack OISHI gói 63G/68G/75G đồng giá 12K, mua 5 tặng 5
+#   (ảnh "Danh sách áp dụng ngày 29/11" — KHÔNG có Karamucho). 15 mã trong danh sách, 8363 chỉ có 10 mã dưới;
+#   chưa có: bắp 4 lớp sriracha 68g, bắp socola 75g, khoai tây tự nhiên kem cheese / tảo biển 63g, tôm cay đặc biệt 68g.
+SNACK_M5T5_THEO_NGAY = {"2026-11-29": {
+    "2611005205", "2611005207", "2611005208",   # Oishi 68g: bí đỏ bò nướng, phồng mực, phomat miếng
+    "2412000790", "2412000791", "2304001830",   # Oishi 65g: đậu xanh nước dừa, tôm xốt tương mật ong, vị tôm cay nồng
+    "1811000823", "1607002744", "2609003608",   # Oishi nhân 75g: đậu phộng hải sản siêu cay, vị dừa, cốt dừa cà phê cộng
+    "1607002743",                               # Oishi nhân socola
+}}
+
 # (21/11/2026) CTKM bánh kẹo MUA 2 TẶNG 1 (file "CTKM MUA 2 TẶNG 1 _ BÁNH KẸO _ 19.11 - 30.11") — Model -> ngày kết thúc.
 # Chỉ các mã áp dụng Miền Tây (bỏ Lotte Chocolat chỉ Miền Trung/Bắc, bỏ Poca đã hết 15/11). Đếm gói khách trả tiền.
 BANH_M2T1_DEN = {
@@ -522,7 +532,12 @@ def read_category_rows_by_date(input_path):
             acc["tao_cherry_hop"] += sl_thuc_xuat
 
         # ---- (21/11/2026) ĐẠI TIỆC SNACK (9 SP) -> số gói trả tiền ----
-        if not la_tang and ten_sp_upper.startswith("SNACK") and any(r_.search(ten_sp_upper) for r_ in SNACK_DAI_TIEC_RE):
+        ds_snack_ngay = SNACK_M5T5_THEO_NGAY.get(ngay_str or "")
+        if ds_snack_ngay is not None:  # (29/11/2026) ngày có danh sách mã riêng
+            if (not la_tang and i_model is not None and i_model < len(row)
+                    and str(row[i_model] or "").strip() in ds_snack_ngay):
+                acc["snack_m5t5_goi"] += sl_thuc_xuat
+        elif not la_tang and ten_sp_upper.startswith("SNACK") and any(r_.search(ten_sp_upper) for r_ in SNACK_DAI_TIEC_RE):
             acc["snack_m5t5_goi"] += sl_thuc_xuat
         # ---- (21/11/2026) BÁNH M2T1 -> số gói trả tiền (chỉ trong thời gian CTKM của từng mã) ----
         if not la_tang and i_model is not None and i_model < len(row):

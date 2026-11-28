@@ -103,7 +103,10 @@ MUC_TIEU_THANG = {
         #   MT ngày = (100 - đã bán từ 21/11 tới hết hôm qua) / số ngày còn lại tính cả hôm nay (thiếu thì dồn)
         # (21/11/2026) Đại tiệc snack CN 22/11: 20 suất = 100 gói trả tiền (200 gói ra quầy) — chỉ 1 ngày
         "snack": {"chi_trong_giai_doan": True,
-                  "giai_doan": [{"tu": "2026-11-22", "den": "2026-11-22", "muc_tieu": 100}]},
+                  "giai_doan": [{"tu": "2026-11-22", "den": "2026-11-22", "muc_tieu": 100},
+                                # (29/11/2026) CN tuần 2: snack Oishi 63–75g đồng giá 12k, mua 5 tặng 5 (gói trả tiền)
+                                #   tồn 6h19 chỉ 275 gói (10 mã) -> anh Quí chốt 27 suất = 135 gói trả tiền
+                                {"tu": "2026-11-29", "den": "2026-11-29", "muc_tieu": 135}]},
         # (21/11/2026) Bánh M2T1 22–30/11: 20 gói/ngày x 9 ngày = 180 gói (thiếu thì dồn)
         # (27/11/2026) bán vượt nên phần dồn còn lại quá thấp (3 gói/bạn) -> anh Quí chốt sàn 30 gói/ngày từ 27/11
         "banh": {"chi_trong_giai_doan": True, "san_ngay": 30, "san_tu": "2026-11-27",
@@ -482,7 +485,7 @@ _TU_KHOA = [
     ("kdr", r"kem\s*danh\s*rang|(?<![a-z0-9])kdr(?![a-z0-9])|(?<![a-z0-9])p\s?/\s?s(?![a-z0-9])|(?<![a-z0-9/])ps(?![a-z0-9])"),
     ("tao", r"tao\s*cherry|cherry|(?<![a-z0-9])tao(?![a-z0-9])"),
     # (21/11/2026) snack đại tiệc + bánh M2T1 (không bắt "bánh tươi" — chương trình khác)
-    ("snack", r"snack|bim\s*bim|(?<![a-z0-9])m5t5(?![a-z0-9])|o\s*'?\s*star|karamucho|swing"),
+    ("snack", r"snack|bim\s*bim|(?<![a-z0-9])m5t5(?![a-z0-9])|o\s*'?\s*star|karamucho|swing|oishi"),  # (29/11) + oishi
     ("rau", r"rau\s*la|(?<![a-z0-9])rau(?![a-z0-9])(?!\s*cau)"),
     ("bt", r"banh\s*tuoi|(?<![a-z0-9])bt(?![a-z0-9])|(?<![a-z0-9])m1t1(?![a-z0-9])"),
     ("bap", r"bap\s*my|(?<![a-z0-9])bap(?![a-z0-9])"),
