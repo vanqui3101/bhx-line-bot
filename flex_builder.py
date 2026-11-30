@@ -566,7 +566,7 @@ def build_category_flex_message(ngay, ten_st, payload, kq=None, gio=None):
                          _o("% tháng", cot[4], "center", MTKM_GOLD_TEXT, True, "xxs", MTKM_HL_BG)])]
         da_ghi_nhom_dem = False
         for d in dong:
-            if d["don_vi"] in ("loc", "tui", "tuyp", "hop", "goi", "trai") and not da_ghi_nhom_dem:
+            if d["don_vi"] in ("loc", "tui", "tuyp", "hop", "goi", "trai", "sp") and not da_ghi_nhom_dem:
                 da_ghi_nhom_dem = True
                 rows.append(_hang_o([_o("ĐẾM SỐ LƯỢNG", 100, "start", "#FFFFFF", True, "xxs", MTKM_SEC_BG)]))
             dat_ngay = d["pct_ngay"] >= 100

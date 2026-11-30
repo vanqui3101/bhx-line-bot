@@ -25,6 +25,9 @@ import math
 from datetime import datetime, timedelta
 
 import storage
+from muc_tieu_ngay import MUC_TIEU_THANG as _MTN_THANG  # (29/11/2026) dùng chung số mục tiêu T12
+
+_T12 = _MTN_THANG["2026-12"]
 
 # ---------------------------------------------------------------------------
 # CẤU HÌNH
@@ -120,6 +123,34 @@ MUC_TIEU_THANG = {
             {"key": "kdr", "ten": "Kem đánh răng P/S", "truong": "kdr_ps_tuyp", "don_vi": "tuyp", "muc_tieu": 0,
              "cho": "thu_ngan", "chi_trong_giai_doan": True,
              "giai_doan": [{"tu": "2026-11-09", "den": "2026-11-15", "muc_tieu": 48, "nhan": "Thi đua 09–15/11"}]},
+        ],
+    },
+    # ======================= THÁNG 12/2026 (anh Quí chốt 29/11) =======================
+    # Số mục tiêu lấy chung từ muc_tieu_ngay.MUC_TIEU_THANG["2026-12"] (gốc T11 ở muc_tieu_ngay.T12_GOC)
+    "2026-12": {
+        "dong": [
+            {"key": "ca", "ten": "Cá (THS)", "nganh": NGANH_THUY_HAI_SAN, "don_vi": "tr", "muc_tieu": 0,
+             "cho": "fresh", "chi_trong_giai_doan": True,
+             "giai_doan": [{"tu": "2026-12-01", "den": "2026-12-14", "muc_tieu": _T12["ca"]["giai_doan"][0]["muc_tieu"],
+                            "nhan": "01–14/12 · TB ngày T11 +30%"}]},
+            {"key": "nam", "ten": "Nấm", "truong": "nam.doanh_thu", "don_vi": "tr",
+             "muc_tieu": _T12["nam"]["muc_tieu"], "cho": "thu_ngan"},
+            {"key": "c2", "ten": "C2 (lốc)", "truong": "c2_loc", "don_vi": "loc",
+             "muc_tieu": _T12["c2"]["muc_tieu"], "cho": "thu_ngan"},
+            {"key": "ng888", "ten": "888 (túi)", "truong": "nuoc_giat_888.sl", "don_vi": "tui",
+             "muc_tieu": _T12["ng888"]["muc_tieu"], "cho": "thu_ngan"},
+            {"key": "trung", "ten": "Trứng (vỉ)", "truong": "trung_vi", "don_vi": "vi", "muc_tieu": 0,
+             "cho": "chung", "chi_trong_giai_doan": True,
+             "giai_doan": [{"tu": "2026-12-01", "den": "2026-12-14", "muc_tieu": _T12["trung"]["giai_doan"][0]["muc_tieu"],
+                            "nhan": "01–14/12 · TB ngày T11 +30% · chung TN + fresh"}]},
+            {"key": "tao", "ten": "Táo Nam Phi 500g (hộp)", "truong": "tao_nam_phi_hop", "don_vi": "hop", "muc_tieu": 0,
+             "cho": "thu_ngan", "chi_trong_giai_doan": True,
+             "giai_doan": [dict(_T12["tao"]["giai_doan"][0], nhan="02–09/12 · theo lịch hàng về 10/15 hộp")]},
+            {"key": "tkdh", "ten": "Tồn kho dài hạn (sp)", "truong": "tkdh_ban_tong", "don_vi": "sp",
+             "muc_tieu": _T12["tkdh"]["muc_tieu"], "cho": "thu_ngan"},
+            {"key": "bt", "ten": "Bánh tươi 1+1 (gói)", "truong": "banh_tuoi_goi", "don_vi": "goi", "muc_tieu": 0,
+             "cho": "thu_ngan", "chi_trong_giai_doan": True,
+             "giai_doan": [{"tu": "2026-12-01", "den": "2026-12-01", "muc_tieu": 100, "nhan": "Tri ân bánh tươi T3 01/12 · 100 suất"}]},
         ],
     },
 }
@@ -269,7 +300,13 @@ def tinh_mtkm(ngay_bc_str):
         # (21/11/2026) mục tiêu cố định mỗi ngày trong giai đoạn (Bắp Mỹ 60 trái)
         if gd and dong.get("mt_ngay_co_dinh"):
             mt_ngay = dong["mt_ngay_co_dinh"]
-        if dong["don_vi"] in ("tui", "loc", "vi", "tuyp", "hop", "goi", "trai"):
+        # (29/11/2026) theo lịch hàng về (táo Nam Phi): hàng về hôm nay + phần còn thiếu các ngày trước
+        if gd and gd.get("lich_ngay"):
+            lich = {_d(k): v for k, v in gd["lich_ngay"].items()}
+            can_truoc = sum(v for dd, v in lich.items() if dd < ngay_bc)
+            da_ban = sum(v for dd, v in tn.items() if _d(gd["tu"]) <= dd < ngay_bc)
+            mt_ngay = lich.get(ngay_bc, 0) + max(can_truoc - da_ban, 0)
+        if dong["don_vi"] in ("tui", "loc", "vi", "tuyp", "hop", "goi", "trai", "sp"):
             mt_ngay = math.ceil(mt_ngay - 1e-9)
         hom_nay = tn.get(ngay_bc, 0.0)
         luy_ke = sum(v for dd, v in tn.items() if dd <= ngay_bc)
@@ -349,7 +386,7 @@ def _fmt(v, don_vi):
         return f"{v / 1_000_000:.2f}".replace(".", ",") + "tr"
     if don_vi == "kg":
         return f"{v:.1f}".replace(".", ",") + "kg"
-    return f"{v:.0f} " + {"loc": "lốc", "vi": "vỉ", "tuyp": "tuýp", "hop": "hộp", "goi": "gói", "trai": "trái"}.get(don_vi, "túi")
+    return f"{v:.0f} " + {"loc": "lốc", "vi": "vỉ", "tuyp": "tuýp", "hop": "hộp", "goi": "gói", "trai": "trái", "sp": "sp"}.get(don_vi, "túi")
 
 
 def tom_tat_text(kq):

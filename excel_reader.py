@@ -167,6 +167,8 @@ BANH_M2T1_TU = "2026-11-20"
 BAP_MY_MODEL = "1903000016"
 # (27/11/2026) Xả tồn trứng 28–30/11: anh Quí CHỈ tính TRỨNG GÀ HỘP 10 (Model 1608000786; combo N hộp tính N)
 TRUNG_GA_H10_MODEL = "1608000786"
+# (29/11/2026) Táo Nam Phi giòn ngọt HỘP 500gr (mã mới, về từ 02/12) — dò theo tên, bỏ túi 1kg
+TAO_NAM_PHI_500_RE = re.compile(r"TÁO\s+NAM\s+PHI.*500\s*G")
 TRUNG_GA_H10_RE = re.compile(r"TRỨNG\s+GÀ\s+HỘP\s*10(?!\d)")
 
 # (23/11/2026) TRI ÂN BÁNH TƯƠI — MUA 1 TẶNG 1 (thứ 3 hằng tuần) — 27 Model trong file "Danh sách bánh tươi KM 1+1".
@@ -328,6 +330,7 @@ def _empty_day_acc():
         "celano_tien": 0.0,
         "kdr_ps_tuyp": 0.0,
         "tao_cherry_hop": 0.0,
+        "tao_nam_phi_hop": 0.0,
         "snack_m5t5_goi": 0.0,
         "banh_m2t1_goi": 0.0,
         "bap_my_trai": 0.0,
@@ -393,6 +396,8 @@ def _finish_day_payload(ngay_str, acc):
         "kdr_ps_tuyp": acc["kdr_ps_tuyp"],
         # (20/11/2026) Táo cherry hộp 500gr — số hộp bán
         "tao_cherry_hop": acc["tao_cherry_hop"],
+        # (29/11/2026) táo Nam Phi giòn ngọt HỘP 500gr (thưởng bán 02–09/12) — không tính túi 1kg
+        "tao_nam_phi_hop": acc["tao_nam_phi_hop"],
         # (21/11/2026) Đại tiệc snack M5T5 + bánh M2T1 — số gói khách trả tiền
         "snack_m5t5_goi": acc["snack_m5t5_goi"],
         "banh_m2t1_goi": acc["banh_m2t1_goi"],
@@ -404,6 +409,8 @@ def _finish_day_payload(ngay_str, acc):
         "rau_la_goi": acc["rau_la_goi"],
         # (27/11/2026) Tồn kho dài hạn — số bán theo từng model (đơn vị lẻ)
         "tkdh_ban": acc["tkdh_ban"],
+        # (29/11/2026) tổng đơn vị bán của các mã TKDH còn phải xả (bỏ mã đã xả xong, VD Coke) — mục tiêu T12
+        "tkdh_ban_tong": sum(v for m, v in acc["tkdh_ban"].items() if m not in ton_kho_dai_han.DA_XONG_KHONG_TINH),
     }
 
 
@@ -469,7 +476,8 @@ def read_category_rows_by_date(input_path):
         la_tang = "TẶNG" in hinh_thuc
 
         # ---- NẤM ----
-        if nhom_hang == "Nấm Các Loại":
+        # (29/11/2026) anh Quí: doanh thu NẤM không tính miến tươi (cùng nhóm "Nấm Các Loại")
+        if nhom_hang == "Nấm Các Loại" and "MIẾN" not in unicodedata.normalize("NFC", ten_sp_upper):
             acc["nam"] += thanh_tien
 
         # ---- TỔNG DOANH THU THEO NGÀNH HÀNG (tất cả ngành hàng) ----
@@ -551,6 +559,9 @@ def read_category_rows_by_date(input_path):
         # ---- (23/11/2026) BÁNH TƯƠI 1+1 -> số gói trả tiền ----
         if not la_tang and i_model is not None and i_model < len(row) and str(row[i_model] or "").strip() in BANH_TUOI_11_MODELS:
             acc["banh_tuoi_goi"] += sl_thuc_xuat
+        # ---- (29/11/2026) TÁO NAM PHI HỘP 500GR -> số hộp trả tiền ----
+        if not la_tang and TAO_NAM_PHI_500_RE.search(unicodedata.normalize("NFC", ten_sp_upper)):
+            acc["tao_nam_phi_hop"] += sl_thuc_xuat
         # ---- (23/11/2026) RAU LÁ GÓI 500G/300G -> số gói ----
         if not la_tang and i_model is not None and i_model < len(row) and str(row[i_model] or "").strip() in RAU_LA_GOI_MODELS:
             acc["rau_la_goi"] += sl_thuc_xuat

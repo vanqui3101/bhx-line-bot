@@ -172,7 +172,9 @@ def build_the_muc_tieu(ngay_str, ch, tb):
                                 f"({fmt_co_don_vi(ch['muc'][k]['mt_ngay'], MUC[k]['don_vi'])}/ngày cả cửa hàng)",
                                 "xs", RED, True),
                              _t("Chia đều từng bạn theo ca · bán HẾT tồn tới hết 30/11 · "
-                                "KHÔNG tính trứng vịt, cút, bắc thảo, gà ta", "xxs", GRAY)]})
+                                "KHÔNG tính trứng vịt, cút, bắc thảo, gà ta" if ch["muc"][k].get("ten")
+                                else "Chia đều từng bạn theo ca · tính TẤT CẢ loại trứng (gà, vịt, cút...) theo vỉ/hộp",
+                                "xxs", GRAY)]})
     for dong_kmt in khong_muc:
         body.append({"type": "box", "layout": "vertical", "paddingAll": "8px", "paddingStart": "12px",
                      "contents": [_t(dong_kmt, "xs", GRAY)]})

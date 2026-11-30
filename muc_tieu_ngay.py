@@ -45,7 +45,8 @@ TEN_NHAN_VIEN = ["Mi", "Quyên", "Sang", "Thi", "Ánh", "Linh", "Tiền", "Son"]
 # (21/11/2026) + Bắp Mỹ 60 trái/ngày, chỉ 21–22/11 (cố định, không dồn)
 # (23/11/2026) + Bánh tươi mua 1 tặng 1 thứ 3 24/11: 100 gói trả tiền (= 100 suất)
 # (27/11/2026) Từ 28/11: bỏ Táo; thêm lại TRỨNG xả tồn — mục tiêu CHUNG thu ngân + fresh (có ở cả 2 danh sách)
-MUC_THU_NGAN = ["sk", "dm", "snack", "bt", "banh", "trung", "bap", "tao", "nam", "celano", "c2", "ng888", "kdr"]
+# (29/11/2026) T12: + Tồn kho dài hạn (đếm từng đơn vị sp, giao thu ngân)
+MUC_THU_NGAN = ["sk", "dm", "snack", "bt", "banh", "trung", "bap", "tao", "nam", "celano", "c2", "ng888", "tkdh", "kdr"]
 # (23/11/2026) Fresh từ 24/11 chỉ bán RAU LÁ gói 500g/300g (min 40 gói/ngày); cá/trứng/heo đã ngưng
 MUC_FRESH = ["rau", "ca", "trung", "heo"]
 
@@ -73,6 +74,8 @@ MUC = {
     "bap": {"ten": "Bắp Mỹ", "don_vi": "trái", "vai_tro": "thu_ngan", "truong": "bap_my_trai", "nguyen": True},
     "rau": {"ten": "Rau lá gói 500g/300g", "don_vi": "gói", "vai_tro": "fresh", "truong": "rau_la_goi", "nguyen": True},
     "bt": {"ten": "Bánh tươi 1+1", "don_vi": "gói", "vai_tro": "thu_ngan", "truong": "banh_tuoi_goi", "nguyen": True},
+    # (29/11/2026) Tồn kho dài hạn: tổng đơn vị bán (1 lon/chai/gói = 1, thùng quy ra lẻ) các mã còn phải xả
+    "tkdh": {"ten": "Tồn kho dài hạn", "don_vi": "sp", "vai_tro": "thu_ngan", "truong": "tkdh_ban_tong", "nguyen": True},
     "ca": {"ten": "Cá", "don_vi": "tr", "vai_tro": "fresh", "nganh": ["Thủy hải sản các loại"]},
     # (27/11/2026) "chung": 1 mục tiêu cửa hàng chia đều đầu người cho TẤT CẢ thu ngân + fresh (không nhân đôi)
     "trung": {"ten": "Trứng", "don_vi": "vỉ", "vai_tro": "fresh", "truong": "trung_vi", "nguyen": True, "chung": True},
@@ -90,7 +93,7 @@ NHAN_NGAN = {"sk": "sữa khô", "celano": "Celano", "dm": "đông mát", "hmp":
              "ca": "cá", "trung": "trứng", "heo": "heo C.P", "nam": "nấm", "kdr": "kem đánh răng",
              "tao": "táo cherry", "snack": "snack M5T5", "banh": "bánh M2T1",
              "bap": "bắp Mỹ", "bt": "bánh tươi 1+1",
-             "rau": "rau lá"}
+             "rau": "rau lá", "tkdh": "tồn kho dài hạn"}
 
 MUC_TIEU_THANG = {
     "2026-11": {
@@ -156,7 +159,51 @@ MUC_TIEU_THANG = {
         "kdr": {"chi_trong_giai_doan": True,
                 "giai_doan": [{"tu": "2026-11-09", "den": "2026-11-15", "muc_tieu": 48}]},
     },
+    # ======================= THÁNG 12/2026 (anh Quí chốt 29/11) =======================
+    # Số gốc T11 lấy ở T12_GOC (POS 76 cả tháng 11) — sửa T12_GOC là mục tiêu tự đổi theo.
+    "2026-12": {
+        # Cá (doanh thu) + Trứng các loại (vỉ): 01–14/12 bán cao hơn TB ngày T11 30%. Cá giao Fresh,
+        #   trứng chung thu ngân + fresh. Sau 14/12 chưa có kế hoạch -> tự ẩn.
+        "ca": {"chi_trong_giai_doan": True,
+               "giai_doan": [{"tu": "2026-12-01", "den": "2026-12-14", "muc_tieu": 0}]},
+        "trung": {"chi_trong_giai_doan": True,
+                  "giai_doan": [{"tu": "2026-12-01", "den": "2026-12-14", "muc_tieu": 0}]},
+        # Nấm (không tính miến tươi) T11 +20% · C2 (lốc) T11 +20% (tính cả đơn online lớn) · 888 (túi) T11 +10%
+        "nam": {"muc_tieu": 0},
+        "c2": {"muc_tieu": 0},
+        "ng888": {"muc_tieu": 0},
+        # Tồn kho dài hạn: phải xả HẾT trong T12 — tổng đơn vị còn phải xả lúc hết 30/11, chia đều ngày còn lại (dồn)
+        "tkdh": {"muc_tieu": 0},
+        # Thưởng bán táo Nam Phi giòn ngọt HỘP 500gr 02–09/12: mục tiêu ngày = số hộp về theo lịch (10/15) + dồn thiếu.
+        #   100 hộp nhập, đạt thưởng khi bán > 90%. Chỉ giao thu ngân.
+        "tao": {"chi_trong_giai_doan": True,
+                "giai_doan": [{"tu": "2026-12-02", "den": "2026-12-09", "muc_tieu": 100, "ten": "Táo Nam Phi 500g",
+                               "truong": "tao_nam_phi_hop",
+                               "lich_ngay": {"2026-12-02": 10, "2026-12-03": 15, "2026-12-04": 10, "2026-12-05": 15,
+                                             "2026-12-06": 10, "2026-12-07": 15, "2026-12-08": 10, "2026-12-09": 15}}]},
+        # Hổ báo: tri ân bánh tươi mua 1 tặng 1 thứ Ba 01/12 — 100 suất = 100 gói trả tiền
+        "bt": {"chi_trong_giai_doan": True,
+               "giai_doan": [{"tu": "2026-12-01", "den": "2026-12-01", "muc_tieu": 100}]},
+    },
 }
+
+# (29/11/2026) Số gốc tháng 11 để tính mục tiêu T12 (POS 76 01–30/11; nấm không tính miến tươi)
+#   (chốt 30/11 21h: POS 76 01–30/11 · nấm 22,96tr không tính miến tươi · tồn kho dài hạn còn phải xả = POS 322 20h59 30/11)
+T12_GOC = {"so_ngay_t11": 30, "ca_t11": 64_775_232, "trung_t11": 809, "nam_t11": 22_963_340, "c2_t11": 1_595,
+           "ng888_t11": 502, "tkdh_con": 3_774}
+
+
+def _ap_t12_goc():
+    g, c = T12_GOC, MUC_TIEU_THANG["2026-12"]
+    c["ca"]["giai_doan"][0]["muc_tieu"] = round(g["ca_t11"] / g["so_ngay_t11"] * 1.3 * 14)
+    c["trung"]["giai_doan"][0]["muc_tieu"] = round(g["trung_t11"] / g["so_ngay_t11"] * 1.3 * 14)
+    c["nam"]["muc_tieu"] = round(g["nam_t11"] * 1.2)
+    c["c2"]["muc_tieu"] = round(g["c2_t11"] * 1.2)
+    c["ng888"]["muc_tieu"] = round(g["ng888_t11"] * 1.1)
+    c["tkdh"]["muc_tieu"] = g["tkdh_con"]
+
+
+_ap_t12_goc()
 
 
 # ---------------------------------------------------------------------------
@@ -286,6 +333,15 @@ def _mt_con_lai(muc_tieu, theo_ngay, tu, den, ngay):
     return max(muc_tieu - da_ban, 0) / con if con > 0 else 0.0
 
 
+def _mt_theo_lich(gd, theo_ngay, ngay):
+    """Mục tiêu ngày = số hàng về hôm nay theo lịch + phần còn thiếu (lịch các ngày trước - đã bán từ đầu đợt)."""
+    lich = {_d(k): v for k, v in gd["lich_ngay"].items()}
+    tu = _d(gd["tu"])
+    can_truoc = sum(v for d, v in lich.items() if d < ngay)
+    da_ban = sum(v for d, v in theo_ngay.items() if tu <= d < ngay)
+    return lich.get(ngay, 0) + max(can_truoc - da_ban, 0)
+
+
 def _mt_ngay_muc(cfg_thang, key, theo_ngay, ngay, dau_thang, cuoi_thang):
     c = cfg_thang[key]
     gd = next((g for g in c.get("giai_doan", []) if _d(g["tu"]) <= ngay <= _d(g["den"])), None)
@@ -302,6 +358,9 @@ def _mt_ngay_muc(cfg_thang, key, theo_ngay, ngay, dau_thang, cuoi_thang):
     # (21/11/2026) mục tiêu cố định mỗi ngày trong giai đoạn (Bắp Mỹ 60 trái) — không dồn thiếu/dư
     if gd and c.get("mt_ngay_co_dinh"):
         v = c["mt_ngay_co_dinh"]
+    # (29/11/2026) mục tiêu theo LỊCH HÀNG VỀ (táo Nam Phi 02–09/12: 10/15 hộp) + dồn phần còn thiếu của các ngày trước
+    if gd and gd.get("lich_ngay"):
+        v = _mt_theo_lich(gd, theo_ngay, ngay)
     # (20/11/2026) mức sàn mỗi ngày (VD C2 đã đạt tháng vẫn giữ 20 lốc/ngày)
     if c.get("san_ngay") and ngay >= _d(c.get("san_tu") or "2000-01-01"):
         v = max(v, c["san_ngay"])
@@ -483,7 +542,9 @@ def ca_txt(ds_ca):
 _TU_KHOA = [
     # (08/11/2026) kem đánh răng đặt đầu để "kem" không bị hiểu sang mục khác
     ("kdr", r"kem\s*danh\s*rang|(?<![a-z0-9])kdr(?![a-z0-9])|(?<![a-z0-9])p\s?/\s?s(?![a-z0-9])|(?<![a-z0-9/])ps(?![a-z0-9])"),
-    ("tao", r"tao\s*cherry|cherry|(?<![a-z0-9])tao(?![a-z0-9])"),
+    ("tao", r"tao\s*cherry|cherry|tao\s*nam\s*phi|(?<![a-z0-9])tao(?![a-z0-9])"),
+    # (29/11/2026) tồn kho dài hạn (báo "tkdh 30", "tồn kho 30", "nutri 12")
+    ("tkdh", r"(?<![a-z0-9])tkdh(?![a-z0-9])|ton\s*kho|hang\s*ton|nutri"),
     # (21/11/2026) snack đại tiệc + bánh M2T1 (không bắt "bánh tươi" — chương trình khác)
     ("snack", r"snack|bim\s*bim|(?<![a-z0-9])m5t5(?![a-z0-9])|o\s*'?\s*star|karamucho|swing|oishi"),  # (29/11) + oishi
     ("rau", r"rau\s*la|(?<![a-z0-9])rau(?![a-z0-9])(?!\s*cau)"),
