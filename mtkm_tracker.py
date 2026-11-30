@@ -139,7 +139,7 @@ MUC_TIEU_THANG = {
             {"key": "nam", "ten": "Nấm", "truong": "nam.doanh_thu", "don_vi": "tr",
              "muc_tieu": _T12["nam"]["muc_tieu"], "cho": "thu_ngan"},
             {"key": "c2", "ten": "C2 (lốc)", "truong": "c2_loc", "don_vi": "loc",
-             "muc_tieu": _T12["c2"]["muc_tieu"], "cho": "thu_ngan"},
+             "muc_tieu": _T12["c2"]["muc_tieu"], "cho": "thu_ngan", "ngung_tu": "2026-12-01"},  # (30/11) tạm tắt
             {"key": "ng888", "ten": "888 (túi)", "truong": "nuoc_giat_888.sl", "don_vi": "tui",
              "muc_tieu": _T12["ng888"]["muc_tieu"], "cho": "thu_ngan"},
             {"key": "trung", "ten": "Trứng (vỉ)", "truong": "trung_vi", "don_vi": "vi", "muc_tieu": 0,
