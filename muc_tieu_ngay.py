@@ -48,7 +48,8 @@ TEN_NHAN_VIEN = ["Mi", "Quyên", "Sang", "Thi", "Ánh", "Linh", "Tiền", "Son"]
 # (29/11/2026) T12: + Tồn kho dài hạn (đếm từng đơn vị sp, giao thu ngân)
 MUC_THU_NGAN = ["sk", "dm", "snack", "bt", "banh", "trung", "bap", "tao", "nam", "celano", "c2", "ng888", "tkdh", "kdr"]
 # (23/11/2026) Fresh từ 24/11 chỉ bán RAU LÁ gói 500g/300g (min 40 gói/ngày); cá/trứng/heo đã ngưng
-MUC_FRESH = ["rau", "ca", "trung", "heo"]
+# (30/11/2026) T12: + Thịt (kg, cả ngành thịt) thi đua sản lượng — giao Fresh
+MUC_FRESH = ["rau", "ca", "trung", "thit", "heo"]
 
 MUC = {
     "sk": {"ten": "Sữa khô", "don_vi": "tr", "vai_tro": "thu_ngan",
@@ -80,6 +81,8 @@ MUC = {
     # (27/11/2026) "chung": 1 mục tiêu cửa hàng chia đều đầu người cho TẤT CẢ thu ngân + fresh (không nhân đôi)
     "trung": {"ten": "Trứng", "don_vi": "vỉ", "vai_tro": "fresh", "truong": "trung_vi", "nguyen": True, "chung": True},
     "heo": {"ten": "Heo C.P", "don_vi": "kg", "vai_tro": "fresh", "truong": "heo_cp_kg"},
+    # (30/11/2026) thi đua thịt T12 (heo + gà + bò, địa phương + nhập khẩu) tính KG; mục tiêu kg chẵn
+    "thit": {"ten": "Thịt", "don_vi": "kg", "vai_tro": "fresh", "truong": "thit_kg", "nguyen": True},
 }
 
 # Mục tiêu tháng (chốt với anh Quí 01/11/2026)
@@ -93,7 +96,7 @@ NHAN_NGAN = {"sk": "sữa khô", "celano": "Celano", "dm": "đông mát", "hmp":
              "ca": "cá", "trung": "trứng", "heo": "heo C.P", "nam": "nấm", "kdr": "kem đánh răng",
              "tao": "táo cherry", "snack": "snack M5T5", "banh": "bánh M2T1",
              "bap": "bắp Mỹ", "bt": "bánh tươi 1+1",
-             "rau": "rau lá", "tkdh": "tồn kho dài hạn"}
+             "rau": "rau lá", "tkdh": "tồn kho dài hạn", "thit": "thịt"}
 
 MUC_TIEU_THANG = {
     "2026-11": {
@@ -174,6 +177,9 @@ MUC_TIEU_THANG = {
         "ng888": {"muc_tieu": 0},
         # Tồn kho dài hạn: phải xả HẾT trong T12 — tổng đơn vị còn phải xả lúc hết 30/11, chia đều ngày còn lại (dồn)
         "tkdh": {"muc_tieu": 0},
+        # (30/11/2026) Thi đua thịt cả ngành (kg): anh Quí chốt TB 85 kg/ngày x 31 ngày = 2.635 kg (gốc T10 ~2.328 kg,
+        #   mốc thưởng +10% = 2.561 kg). Giao Fresh, thiếu thì dồn.
+        "thit": {"muc_tieu": 85 * 31},
         # Thưởng bán táo Nam Phi giòn ngọt HỘP 500gr 02–09/12: mục tiêu ngày = số hộp về theo lịch (10/15) + dồn thiếu.
         #   100 hộp nhập, đạt thưởng khi bán > 90%. Chỉ giao thu ngân.
         "tao": {"chi_trong_giai_doan": True,
@@ -559,7 +565,8 @@ _TU_KHOA = [
     ("ng888", r"nuoc\s*giat(?:\s*888)?|(?<![0-9])888(?![0-9])"),
     ("trung", r"trung(?:\s+cac?\s+loai)?"),
     ("ca", r"thuy\s*hai\s*san|hai\s*san|(?<![a-z0-9])ths(?![a-z0-9])"),
-    ("heo", r"(?:thit\s*)?heo(?:\s*c\.?\s*p)?"),
+    # (30/11/2026) Heo C.P đã bỏ hẳn: "thịt", "thịt heo/gà/bò", "heo" -> mục THỊT (kg) của T12
+    ("thit", r"thit(?:\s*(?:heo|ga|bo))?(?:\s*c\.?\s*p)?|(?<![a-z0-9])heo(?:\s*c\.?\s*p)?"),
 ]
 _CA_CO_DAU = re.compile(r"(?<!\w)cá(?!\w)")  # "cá" phải dò trên bản CÓ dấu (tránh "các", "ca sáng")
 _NAM_CO_DAU = re.compile(r"(?<!\w)nấm(?!\w)")  # (08/11/2026) "nấm" dò trên bản CÓ dấu (tránh "anh Nam", "năm")
@@ -682,7 +689,7 @@ def doc_bao_cao(text, che_doan=None):
             else:
                 ghi.append(f"{'Cá (THS)' if key == 'ca' else MUC[key]['ten']} {fmt_so(v, 'x')} "
                            f"{_DON_VI_HIEN.get(u, u)} – cần báo bằng tiền")
-        elif key == "heo":
+        elif key in ("heo", "thit"):  # kg (báo gram thì đổi ra kg)
             if loai != "tien_tr":
                 gt = v / 1000 if u == "g" else v
         else:  # c2 lốc · 888 túi · trứng vỉ

@@ -167,6 +167,21 @@ BANH_M2T1_TU = "2026-11-20"
 BAP_MY_MODEL = "1903000016"
 # (27/11/2026) Xả tồn trứng 28–30/11: anh Quí CHỈ tính TRỨNG GÀ HỘP 10 (Model 1608000786; combo N hộp tính N)
 TRUNG_GA_H10_MODEL = "1608000786"
+def he_so_kg_thit(don_vi, ten_upper):
+    """(30/11/2026) Số kg của 1 đơn vị bán thịt: Kg -> 1; khay/túi -> theo "500G", "1KG", "TÚI 200GR" trên
+    đơn vị/tên; không ghi trọng lượng (VD gà mía nguyên con) -> tạm 1 kg."""
+    s = unicodedata.normalize("NFC", (don_vi or "") + " " + (ten_upper or "")).upper()
+    if (don_vi or "").strip().upper() == "KG":
+        return 1.0
+    m = re.search(r"(\d+(?:[.,]\d+)?)\s*KG", s)
+    if m:
+        return float(m.group(1).replace(",", "."))
+    m = re.search(r"(\d+)\s*G(?:R)?\b", s)
+    if m:
+        return int(m.group(1)) / 1000
+    return 1.0
+
+
 # (29/11/2026) Táo Nam Phi giòn ngọt HỘP 500gr (mã mới, về từ 02/12) — dò theo tên, bỏ túi 1kg
 TAO_NAM_PHI_500_RE = re.compile(r"TÁO\s+NAM\s+PHI.*500\s*G")
 TRUNG_GA_H10_RE = re.compile(r"TRỨNG\s+GÀ\s+HỘP\s*10(?!\d)")
@@ -331,6 +346,7 @@ def _empty_day_acc():
         "kdr_ps_tuyp": 0.0,
         "tao_cherry_hop": 0.0,
         "tao_nam_phi_hop": 0.0,
+        "thit_kg": 0.0,
         "snack_m5t5_goi": 0.0,
         "banh_m2t1_goi": 0.0,
         "bap_my_trai": 0.0,
@@ -398,6 +414,8 @@ def _finish_day_payload(ngay_str, acc):
         "tao_cherry_hop": acc["tao_cherry_hop"],
         # (29/11/2026) táo Nam Phi giòn ngọt HỘP 500gr (thưởng bán 02–09/12) — không tính túi 1kg
         "tao_nam_phi_hop": acc["tao_nam_phi_hop"],
+        # (30/11/2026) thi đua thịt T12: sản lượng KG cả ngành thịt (khay/túi quy theo gram trên tên)
+        "thit_kg": round(acc["thit_kg"], 3),
         # (21/11/2026) Đại tiệc snack M5T5 + bánh M2T1 — số gói khách trả tiền
         "snack_m5t5_goi": acc["snack_m5t5_goi"],
         "banh_m2t1_goi": acc["banh_m2t1_goi"],
@@ -559,6 +577,9 @@ def read_category_rows_by_date(input_path):
         # ---- (23/11/2026) BÁNH TƯƠI 1+1 -> số gói trả tiền ----
         if not la_tang and i_model is not None and i_model < len(row) and str(row[i_model] or "").strip() in BANH_TUOI_11_MODELS:
             acc["banh_tuoi_goi"] += sl_thuc_xuat
+        # ---- (30/11/2026) THỊT (cả ngành "Thịt gia cầm gia súc các loại") -> KG ----
+        if not la_tang and nganh_hang == "Thịt gia cầm gia súc các loại":
+            acc["thit_kg"] += sl_thuc_xuat * he_so_kg_thit(str(cell("don_vi") or ""), ten_sp_upper)
         # ---- (29/11/2026) TÁO NAM PHI HỘP 500GR -> số hộp trả tiền ----
         if not la_tang and TAO_NAM_PHI_500_RE.search(unicodedata.normalize("NFC", ten_sp_upper)):
             acc["tao_nam_phi_hop"] += sl_thuc_xuat

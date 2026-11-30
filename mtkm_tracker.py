@@ -133,6 +133,9 @@ MUC_TIEU_THANG = {
              "cho": "fresh", "chi_trong_giai_doan": True,
              "giai_doan": [{"tu": "2026-12-01", "den": "2026-12-14", "muc_tieu": _T12["ca"]["giai_doan"][0]["muc_tieu"],
                             "nhan": "01–14/12 · TB ngày T11 +30%"}]},
+            # (30/11/2026) thi đua thịt cả ngành: TB 85 kg/ngày (mốc thưởng +10% so T10 = 2.561 kg)
+            {"key": "thit", "ten": "Thịt cả ngành (kg)", "truong": "thit_kg", "don_vi": "kg",
+             "muc_tieu": _T12["thit"]["muc_tieu"], "cho": "fresh"},
             {"key": "nam", "ten": "Nấm", "truong": "nam.doanh_thu", "don_vi": "tr",
              "muc_tieu": _T12["nam"]["muc_tieu"], "cho": "thu_ngan"},
             {"key": "c2", "ten": "C2 (lốc)", "truong": "c2_loc", "don_vi": "loc",
