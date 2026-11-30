@@ -165,7 +165,7 @@ def build_the_muc_tieu(ngay_str, ch, tb):
                 pass
     # (27/11/2026) mục CHUNG thu ngân + fresh (Trứng xả tồn): ghi rõ để các bạn hiểu số mỗi bạn là phần chia chung
     for k in dict.fromkeys(ch["thu_ngan"] + ch["fresh"]):
-        if MUC[k].get("chung") and k in ch["thu_ngan"] and k in ch["fresh"]:
+        if k in ch.get("chung", []) and k in ch["thu_ngan"] and k in ch["fresh"]:
             body.append({"type": "box", "layout": "vertical", "paddingAll": "8px", "paddingStart": "12px",
                          "backgroundColor": "#FFF4E5", "contents": [
                              _t(f"🥚 {_ten_muc(k, ch)}: mục tiêu CHUNG cả thu ngân + fresh "

@@ -169,7 +169,8 @@ MUC_TIEU_THANG = {
         #   trứng chung thu ngân + fresh. Sau 14/12 chưa có kế hoạch -> tự ẩn.
         "ca": {"chi_trong_giai_doan": True,
                "giai_doan": [{"tu": "2026-12-01", "den": "2026-12-14", "muc_tieu": 0}]},
-        "trung": {"chi_trong_giai_doan": True,
+        # (30/11/2026 21h22) anh Quí: T12 trứng GOM HẾT cho Fresh (không chia thu ngân)
+        "trung": {"chi_trong_giai_doan": True, "chi_fresh": True,
                   "giai_doan": [{"tu": "2026-12-01", "den": "2026-12-14", "muc_tieu": 0}]},
         # Nấm (không tính miến tươi) T11 +20% · C2 (lốc) T11 +20% (tính cả đơn online lớn) · 888 (túi) T11 +10%
         "nam": {"muc_tieu": 0},
@@ -443,7 +444,11 @@ def tinh_cua_hang(ngay_str):
     return {"ngay": ngay_str, "ngay_thu": ngay.day, "so_ngay": cuoi_thang.day,
             "co_pos": p_hom_nay is not None,
             # các mục đang áp dụng hôm đó (thi đua theo chu kỳ chỉ có trong chu kỳ)
-            "thu_ngan": [k for k in MUC_THU_NGAN if k in muc], "fresh": [k for k in MUC_FRESH if k in muc],
+            # (30/11/2026) mục CHUNG (trứng) chỉ hiện ở thu ngân khi tháng đó còn chia chung (T12: trứng gom hết cho Fresh)
+            "chung": [k for k in muc if MUC[k].get("chung") and not cfg_thang[k].get("chi_fresh")],
+            "thu_ngan": [k for k in MUC_THU_NGAN if k in muc and (MUC[k]["vai_tro"] == "thu_ngan"
+                         or (MUC[k].get("chung") and not cfg_thang[k].get("chi_fresh")))],
+            "fresh": [k for k in MUC_FRESH if k in muc],
             "ngay_thieu": [datetime.strptime(x, "%Y-%m-%d").strftime("%d/%m") for x in sorted(thieu)],
             "muc": muc}
 
@@ -501,7 +506,7 @@ def chia_tung_ban(ch, phan_line):
             giao_tu = (cfg_thang.get(key) or {}).get("giao_tu")
             if giao_tu and ch["ngay"] < giao_tu:
                 continue  # mục mới thêm giữa tháng: chưa giao cho từng bạn ở các ngày trước
-            if MUC[key].get("chung"):
+            if key in ch.get("chung", []):
                 continue  # chia chung cả thu ngân + fresh ở dưới
             mt = ch["muc"][key]["mt_ngay"]
             if MUC[key].get("nguyen"):
@@ -515,7 +520,7 @@ def chia_tung_ban(ch, phan_line):
     # (27/11/2026) Mục CHUNG (Trứng xả tồn): 1 mục tiêu cửa hàng chia cho TẤT CẢ thu ngân + fresh —
     #   ca sáng 40% / chiều 60% (ca nào trống thì ca kia 100%), trong ca chia đều đầu người. Không nhân đôi.
     for key in dict.fromkeys(ch["thu_ngan"] + ch["fresh"]):
-        if not MUC[key].get("chung"):
+        if key not in ch.get("chung", []):
             continue
         vts = [vt for vt in ("thu_ngan", "fresh") if key in ch[vt] and vt in nguoi_vt]
         cho = {ca: [(vt, t) for vt in vts for t in ca_vt[vt][ca]] for ca in ("sang", "chieu")}
@@ -774,7 +779,7 @@ def tinh_chot_so(ngay_str):
                 continue
             # (27/11/2026) mục CHUNG (trứng) của bạn đã có trong line vai trò kia -> không lặp thành "ngoài line"
             bc_vt = {k: v["items"][k] for k in ds_muc if k in (v.get("items") or {})
-                     and not (MUC[k].get("chung") and ten in trong_line)}
+                     and not (k in ch.get("chung", []) and ten in trong_line)}
             if bc_vt:
                 dong.append({"ten": ten, "ca": "ngoài line", "mt": {}, "bc": bc_vt, "da_bao": True, "pct": None,
                              "gio": v.get("gio")})
@@ -785,7 +790,7 @@ def tinh_chot_so(ngay_str):
             pos = ch["muc"][k]["pos"]
             co_tu_van[k] = (tong_bc[k] / pos * 100) if pos else None
             nguoi_bao = [d for d in dong if (d["bc"].get(k) or 0) > 0]
-            if pos is not None and nguoi_bao and not MUC[k].get("chung"):
+            if pos is not None and nguoi_bao and k not in ch.get("chung", []):
                 # chừa sai số làm tròn: tiền 2% (tối thiểu 20.000đ), kg 2% (tối thiểu 0,5kg); đếm cái thì không chừa
                 dung_sai = {"tr": max(pos * 0.02, 20_000), "kg": max(pos * 0.02, 0.5)}.get(MUC[k]["don_vi"], 0)
                 if tong_bc[k] > pos + dung_sai:
@@ -797,7 +802,7 @@ def tinh_chot_so(ngay_str):
     # (27/11/2026) mục CHUNG: so tổng báo của CẢ thu ngân + fresh (mỗi bạn tính 1 lần) với POS
     for k in dict.fromkeys(ch["thu_ngan"] + ch["fresh"]):
         pos = ch["muc"][k]["pos"]
-        if not MUC[k].get("chung") or pos is None:
+        if k not in ch.get("chung", []) or pos is None:
             continue
         bao = {}
         for vt in ("thu_ngan", "fresh"):

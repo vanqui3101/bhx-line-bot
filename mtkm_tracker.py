@@ -143,9 +143,9 @@ MUC_TIEU_THANG = {
             {"key": "ng888", "ten": "888 (túi)", "truong": "nuoc_giat_888.sl", "don_vi": "tui",
              "muc_tieu": _T12["ng888"]["muc_tieu"], "cho": "thu_ngan"},
             {"key": "trung", "ten": "Trứng (vỉ)", "truong": "trung_vi", "don_vi": "vi", "muc_tieu": 0,
-             "cho": "chung", "chi_trong_giai_doan": True,
+             "cho": "fresh", "chi_trong_giai_doan": True,  # (30/11) gom hết cho Fresh
              "giai_doan": [{"tu": "2026-12-01", "den": "2026-12-14", "muc_tieu": _T12["trung"]["giai_doan"][0]["muc_tieu"],
-                            "nhan": "01–14/12 · TB ngày T11 +30% · chung TN + fresh"}]},
+                            "nhan": "01–14/12 · TB ngày T11 +30% · giao Fresh"}]},
             {"key": "tao", "ten": "Táo Nam Phi 500g (hộp)", "truong": "tao_nam_phi_hop", "don_vi": "hop", "muc_tieu": 0,
              "cho": "thu_ngan", "chi_trong_giai_doan": True,
              "giai_doan": [dict(_T12["tao"]["giai_doan"][0], nhan="02–09/12 · theo lịch hàng về 10/15 hộp")]},
