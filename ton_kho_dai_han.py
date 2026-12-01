@@ -13,6 +13,8 @@ TỒN KHO DÀI HẠN (TKDH) — 27/11/2026, anh Quí.
 - Còn phải xử lý = max(tồn hôm nay − cần giữ, 0). Mã nào về 0 là XONG.
 - Lệnh: "TKDH" / "TỒN KHO DÀI HẠN".
 """
+import re
+import unicodedata
 from datetime import datetime, timedelta
 
 import storage
@@ -58,9 +60,16 @@ TON_MOC = {"1607002279": 335, "1607002399": 1628, "1607002175": 1033, "160700239
            "1607000568": 82, "1607004723": 45, "2605001355": 36, "2309017023": 36, "2001000002": 31}   # excel_reader dùng để quy THÙNG -> đơn vị lẻ
 
 
-def he_so_don_vi(model, don_vi):
-    """1 dòng bán/tồn theo THÙNG -> nhân quy cách; còn lại tính 1."""
-    return QUY_CACH.get(model, 1) if "THÙNG" in str(don_vi or "").upper() else 1
+def he_so_don_vi(model, don_vi, ten=""):
+    """Số đơn vị lẻ (chai/lon/gói) của 1 dòng bán/tồn: THÙNG -> nhân quy cách; LỐC -> số trong tên "LỐC 6"
+    (không ghi thì 6) — (01/12/2026) anh Quí: 1 sp tính 1, bán 1 lốc 6 chai = 6 sp; còn lại tính 1."""
+    dv = unicodedata.normalize("NFC", str(don_vi or "")).upper()
+    if "THÙNG" in dv:
+        return QUY_CACH.get(model, 1)
+    if "LỐC" in dv:
+        m = re.search(r"LỐC\s*(\d+)", unicodedata.normalize("NFC", str(ten or "")).upper())
+        return int(m.group(1)) if m else 6
+    return 1
 
 
 def _conn():

@@ -591,7 +591,7 @@ def read_category_rows_by_date(input_path):
             m_tk = str(row[i_model] or "").strip()
             if m_tk in ton_kho_dai_han.QUY_CACH:
                 acc["tkdh_ban"][m_tk] = (acc["tkdh_ban"].get(m_tk, 0.0)
-                                         + sl_thuc_xuat * ton_kho_dai_han.he_so_don_vi(m_tk, cell("don_vi")))
+                                         + sl_thuc_xuat * ton_kho_dai_han.he_so_don_vi(m_tk, cell("don_vi"), ten_sp_upper))
 
         # ---- NƯỚC GIẶT 888 (đếm theo TÚI; thùng "TH4" quy đổi = 4 túi) ----
         if not la_tang and sl_thuc_xuat > 0 and all(kw in ten_sp_upper for kw in NUOC_GIAT_888_KEYWORDS):
