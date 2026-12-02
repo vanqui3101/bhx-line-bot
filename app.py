@@ -1499,6 +1499,16 @@ def handle_image_message(event):
 # ---------------------------------------------------------------------------
 # Nhận lệnh text — hoạt động cả khi gõ TRỰC TIẾP trong nhóm LINE
 # ---------------------------------------------------------------------------
+def _loc_phan_line(ngay, ten, items):
+    """(02/12/2026) Lọc số báo cáo theo bài phân line (muc_tieu_ngay.loc_theo_phan_line).
+    Lỗi bất ngờ thì vẫn ghi như cũ (không làm mất số bạn báo) và in traceback để sửa."""
+    try:
+        return muc_tieu_ngay.loc_theo_phan_line(ngay, ten, items)
+    except Exception:
+        traceback.print_exc()
+        return dict(items), [], None
+
+
 @handler.add(MessageEvent, message=TextMessageContent)
 def handle_text_message(event):
     text = (event.message.text or "").strip()
@@ -1628,9 +1638,14 @@ def handle_text_message(event):
                     try:
                         cho_items, cho_gio = storage.lay_va_xoa_bao_cao_cho_dk(user_id, _ngay_hien_tai_str())
                         if cho_items:
-                            storage.save_bao_cao_ban_hang(_ngay_hien_tai_str(), ten_chuan, cho_items, cho_gio)
-                            tra_loi += ("\nEm ghi luôn số bạn báo lúc " + (cho_gio or "nãy") + ":\n"
-                                        + muc_tieu_ngay.tom_tat_bao_cao(ten_chuan, cho_items))
+                            _ng = _ngay_hien_tai_str()
+                            _ghi_it, _bo, _ly = _loc_phan_line(_ng, ten_chuan, cho_items)
+                            _cau = muc_tieu_ngay.tra_loi_loc(ten_chuan, _ng, _ghi_it, _bo, _ly)
+                            if _ghi_it:
+                                storage.save_bao_cao_ban_hang(_ng, ten_chuan, _ghi_it, cho_gio)
+                                tra_loi += "\nEm ghi luôn số bạn báo lúc " + (cho_gio or "nãy") + ":\n" + _cau
+                            else:
+                                tra_loi += "\n" + _cau
                     except Exception:
                         traceback.print_exc()
                     reply_text(messaging_api, event.reply_token, tra_loi)
@@ -1798,9 +1813,14 @@ def handle_text_message(event):
                         notify_text(messaging_api, event.reply_token, target_id,
                                     "Em chưa đọc được số nào, anh ghi lại giúp em (VD: BC Tiền 01/11: c2 8 lốc, sk 1tr7)")
                     else:
-                        storage.save_bao_cao_ban_hang(_ngay_lenh, _ten_lenh, _it, "nhập hộ " + _now_vn_time_str())
+                        # (02/12/2026) nhập hộ cũng chỉ ghi khi bạn có mục tiêu trong phân line ngày đó
+                        _ghi_it, _bo, _ly = _loc_phan_line(_ngay_lenh, _ten_lenh, _it)
+                        if _ghi_it:
+                            storage.save_bao_cao_ban_hang(_ngay_lenh, _ten_lenh, _ghi_it, "nhập hộ " + _now_vn_time_str())
                         notify_text(messaging_api, event.reply_token, target_id,
-                                    f"(Nhập hộ {_nhan_ngay}) " + muc_tieu_ngay.tom_tat_bao_cao(_ten_lenh, _it, _gh))
+                                    f"(Nhập hộ {_nhan_ngay}) " + muc_tieu_ngay.tra_loi_loc(
+                                        _ten_lenh, _ngay_lenh, _ghi_it, _bo, _ly, _gh,
+                                        hom_nay=_ngay_lenh == _ngay_hien_tai_str()))
             except Exception:
                 traceback.print_exc()
             return
@@ -1823,10 +1843,15 @@ def handle_text_message(event):
                     _uid = getattr(event.source, "user_id", None)
                     _ten = storage.get_ten_ngan_tu_user_id(_uid) if _uid else None
                     if _ten:
-                        storage.save_bao_cao_ban_hang(_ngay_hien_tai_str(), _ten, _items, _now_vn_time_str())
+                        # (02/12/2026) anh Quí: ai không có mục tiêu ngày trong bài phân line -> không ghi nhận;
+                        #   có trong line thì chỉ ghi các mục được giao, mục khác báo lại là không được phân
+                        _ng = _ngay_hien_tai_str()
+                        _ghi_it, _bo, _ly = _loc_phan_line(_ng, _ten, _items)
+                        if _ghi_it:
+                            storage.save_bao_cao_ban_hang(_ng, _ten, _ghi_it, _now_vn_time_str())
                         # reply lỗi (VD bot vừa khởi động lại, tin đến trễ) thì gửi bằng push để bạn vẫn thấy
                         notify_text(messaging_api, event.reply_token, target_id,
-                                    muc_tieu_ngay.tom_tat_bao_cao(_ten, _items, _ghi))
+                                    muc_tieu_ngay.tra_loi_loc(_ten, _ng, _ghi_it, _bo, _ly, _ghi))
                         return
                     if _uid:
                         storage.save_bao_cao_cho_dk(_uid, _ngay_hien_tai_str(), _items, _now_vn_time_str())

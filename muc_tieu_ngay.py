@@ -68,7 +68,7 @@ MUC = {
     "nam": {"ten": "Nấm", "don_vi": "tr", "vai_tro": "thu_ngan", "truong": "nam.doanh_thu"},
     "kdr": {"ten": "Kem đánh răng", "don_vi": "tuýp", "vai_tro": "thu_ngan", "truong": "kdr_ps_tuyp", "nguyen": True},
     # (20/11/2026) Táo cherry hộp 500gr (mã SP 1232854000547 / Model 2409000859) — đếm số hộp
-    "tao": {"ten": "Táo cherry", "don_vi": "hộp", "vai_tro": "thu_ngan", "truong": "tao_cherry_hop", "nguyen": True},
+    "tao": {"ten": "Táo", "don_vi": "hộp", "vai_tro": "thu_ngan", "truong": "tao_cherry_hop", "nguyen": True},
     # (21/11/2026) chỉ tính gói khách trả tiền (M5T5 tính 5, M2T1 tính 2), không tính gói tặng
     "snack": {"ten": "Snack M5T5", "don_vi": "gói", "vai_tro": "thu_ngan", "truong": "snack_m5t5_goi", "nguyen": True},
     "banh": {"ten": "Bánh M2T1", "don_vi": "gói", "vai_tro": "thu_ngan", "truong": "banh_m2t1_goi", "nguyen": True},
@@ -94,7 +94,7 @@ MUC = {
 #      MT ngày = (59,48tr - đã bán từ 01/11 tới hết hôm qua) / số ngày còn lại tính cả hôm nay; bán dư thì ngày sau giảm.
 NHAN_NGAN = {"sk": "sữa khô", "celano": "Celano", "dm": "đông mát", "hmp": "hóa mỹ phẩm", "c2": "C2", "ng888": "888",
              "ca": "cá", "trung": "trứng", "heo": "heo C.P", "nam": "nấm", "kdr": "kem đánh răng",
-             "tao": "táo cherry", "snack": "snack M5T5", "banh": "bánh M2T1",
+             "tao": "táo", "snack": "snack M5T5", "banh": "bánh M2T1",  # (02/12) táo T12 là Nam Phi -> ghi chung "táo"
              "bap": "bắp Mỹ", "bt": "bánh tươi 1+1",
              "rau": "rau lá", "tkdh": "tồn kho dài hạn", "thit": "thịt"}
 
@@ -554,7 +554,10 @@ def ca_txt(ds_ca):
 _TU_KHOA = [
     # (08/11/2026) kem đánh răng đặt đầu để "kem" không bị hiểu sang mục khác
     ("kdr", r"kem\s*danh\s*rang|(?<![a-z0-9])kdr(?![a-z0-9])|(?<![a-z0-9])p\s?/\s?s(?![a-z0-9])|(?<![a-z0-9/])ps(?![a-z0-9])"),
-    ("tao", r"tao\s*cherry|cherry|tao\s*nam\s*phi|(?<![a-z0-9])tao(?![a-z0-9])"),
+    # (02/12/2026) "táo Nam Phi 500g 3 hộp": quy cách 500g là TÊN hàng, không phải số bán -> gộp vào từ khoá
+    #   (trước đây bot đọc thành 500 hộp). Chỉ gộp số 3–4 chữ số + g/gr/gram (không gộp "2kg", "5 gói").
+    ("tao", r"(?:tao\s*cherry|cherry|tao\s*nam\s*phi|(?<![a-z0-9])tao(?![a-z0-9]))"
+            r"(?:\s*(?:hop\s*)?[1-9]\d{2,3}\s*(?:gram|gam|gr|g)(?![a-z0-9]))?"),
     # (29/11/2026) tồn kho dài hạn (báo "tkdh 30", "tồn kho 30", "nutri 12")
     ("tkdh", r"(?<![a-z0-9])tkdh(?![a-z0-9])|ton\s*kho|hang\s*ton|nutri"),
     # (21/11/2026) snack đại tiệc + bánh M2T1 (không bắt "bánh tươi" — chương trình khác)
@@ -731,12 +734,59 @@ def la_tin_bao_cao(text, items=None, co_tag=False):
     return bool(_TU_BAO_CAO.search(t))
 
 
+def loc_theo_phan_line(ngay_str, ten, items):
+    """(02/12/2026) anh Quí "đóng khung": CHỈ ghi số của bạn CÓ mục tiêu ngày trong bài phân line của ngày đó,
+    và chỉ các mục được giao cho bạn (theo vai trò trong line: thu ngân / fresh; mục chung theo cả 2).
+    Áp dụng cho bạn tự báo, báo lúc chưa DK (ghi khi DK) và anh nhập hộ "BC <tên>: ...".
+    Trả về (items_ghi, bo, ly_do):
+      ly_do None              -> ghi items_ghi; bo = các mục bạn báo mà không được giao (bỏ, không ghi)
+      "chua_phan_line"        -> ngày đó chưa có bài phân line (hoặc tháng chưa cài mục tiêu) -> không ghi
+      "khong_co_ten"          -> bạn không có trong line thu ngân / fresh (hoặc vai trò không có mục tiêu)
+      "khong_muc_nao"         -> có trong line nhưng không mục nào bạn báo là mục được giao"""
+    ch = tinh_cua_hang(ngay_str)
+    pl = storage.get_phan_line(ngay_str)
+    if ch is None or not pl:
+        return {}, list(items), "chua_phan_line"
+    tb = chia_tung_ban(ch, pl)
+    giao = set()
+    for vt in ("thu_ngan", "fresh"):
+        for n in tb[vt]:
+            if n["ten"] == ten:
+                giao |= set(n["mt"])
+    if not giao:
+        return {}, list(items), "khong_co_ten"
+    ghi = {k: v for k, v in items.items() if k in giao}
+    bo = [k for k in items if k not in giao]
+    return ghi, bo, (None if ghi else "khong_muc_nao")
+
+
+def tra_loi_loc(ten, ngay_str, items_ghi, bo, ly_do, ghi=None, hom_nay=True):
+    """Câu bot trả lời sau khi lọc theo phân line."""
+    ngay_txt = "hôm nay" if hom_nay else f"ngày {ngay_str[8:10]}/{ngay_str[5:7]}"
+    ten_bo = ", ".join(NHAN_NGAN.get(k, k) for k in bo)
+    if ly_do == "chua_phan_line":
+        return (f"❌ {ten}: {ngay_txt} chưa có bài phân line nên em chưa ghi nhận số này ạ – "
+                "có phân line rồi bạn báo lại giúp em nhé.")
+    if ly_do == "khong_co_ten":
+        return f"❌ {ten}: {ngay_txt} bạn không được phân mục tiêu ngày của shop nên em không ghi nhận số này ạ."
+    if ly_do == "khong_muc_nao":
+        return (f"❌ {ten}: {ten_bo} không phải mục tiêu ngày được phân cho bạn {ngay_txt} "
+                "nên em không ghi nhận ạ.")
+    s = tom_tat_bao_cao(ten, items_ghi, ghi)
+    if bo:
+        s += f"\n❌ Không ghi {ten_bo}: {ngay_txt} bạn không được phân mục tiêu mục này."
+    return s
+
+
 def tom_tat_bao_cao(ten, items, ghi=None):
     phan = []
     for key in dict.fromkeys(MUC_THU_NGAN + MUC_FRESH):
         if key in items:
             ten_muc = NHAN_NGAN[key]
-            phan.append(f"{ten_muc} {fmt_co_don_vi(items[key], MUC[key]['don_vi'])}")
+            v, dv = items[key], MUC[key]["don_vi"]
+            # (02/12/2026) tiền dưới 1 triệu ghi "29k" (trước ghi "0,03tr" khó đọc, lệch số bạn báo)
+            so = f"{v / 1000:,.0f}k".replace(",", ".") if (dv == "tr" and v < 1_000_000) else fmt_co_don_vi(v, dv)
+            phan.append(f"{ten_muc} {so}")
     s = f"✅ {ten}: " + " · ".join(phan)
     if ghi:
         s += "\n⚠ " + " · ".join(ghi)
