@@ -1591,18 +1591,18 @@ def handle_text_message(event):
                 except Exception:
                     traceback.print_exc()
                 # (01/11/2026) Trả ngay THẺ MỤC TIÊU NGÀY TỪNG BẠN (thẻ riêng, không dính MTKM)
-                bubble = None
+                # (03/12/2026) anh Quí: tách 2 thẻ riêng — 1 THU NGÂN, 1 FRESH
+                cac_the = []
                 try:
                     ch = muc_tieu_ngay.tinh_cua_hang(ngay_str)
                     if ch is not None:
                         tb = muc_tieu_ngay.chia_tung_ban(ch, data)
-                        bubble = muc_tieu_flex.build_the_muc_tieu(ngay_str, ch, tb)
+                        cac_the = muc_tieu_flex.build_cac_the_muc_tieu(ngay_str, ch, tb)
                 except Exception:
                     traceback.print_exc()
-                if bubble:
-                    send_card_with_ack(messaging_api, event.reply_token, target_id, FlexMessage(
-                        alt_text=f"Mục tiêu ngày từng bạn {ngay_pl.strftime('%d/%m')}",
-                        contents=FlexContainer.from_dict(bubble)))
+                if cac_the:
+                    send_card_with_ack(messaging_api, event.reply_token, target_id, [
+                        FlexMessage(alt_text=alt, contents=FlexContainer.from_dict(b)) for alt, b in cac_the])
                 else:
                     reply_text(messaging_api, event.reply_token,
                                "Em nhận line này rồi để em nhắc mấy anh/chị bám sát mục tiêu ngày để hoàn tất tốt mục tiêu anh ạ")
@@ -2302,11 +2302,12 @@ def _gui_bang(messaging_api, reply_token, target_id, flex_message, chi_bang):
     if not chi_bang:
         send_card_with_ack(messaging_api, reply_token, target_id, flex_message)
         return
+    the = flex_message if isinstance(flex_message, list) else [flex_message]  # (03/12/2026) nhiều thẻ
     try:
-        messaging_api.reply_message(ReplyMessageRequest(reply_token=reply_token, messages=[flex_message]))
+        messaging_api.reply_message(ReplyMessageRequest(reply_token=reply_token, messages=the[:5]))
     except Exception:
         traceback.print_exc()
-        messaging_api.push_message(PushMessageRequest(to=target_id, messages=[flex_message]))
+        messaging_api.push_message(PushMessageRequest(to=target_id, messages=the[:5]))
 import threading as _threading
 _KHOA_DRIVE = _threading.Lock()
 def _nap_drive_truoc_khi_tra_bang():
@@ -2362,11 +2363,14 @@ def _xu_ly_lenh_menu(lenh, event, messaging_api, api_client, source_type, target
             return
         bubble, alt = menu_bot.build_the_ln_fresh(p), "LN Fresh"
     elif lenh == "muc_tieu_tung_ban":
-        bubble, loi = menu_bot.build_the_muc_tieu_hom_nay(hom_nay)
-        if bubble is None:
+        cac_the, loi = menu_bot.build_the_muc_tieu_hom_nay(hom_nay)
+        if not cac_the:
             notify_text(messaging_api, event.reply_token, target_id, loi)
             return
-        alt = f"Mục tiêu từng bạn {hom_nay[8:]}/{hom_nay[5:7]}"
+        # (03/12/2026) 2 thẻ riêng thu ngân / fresh
+        _gui_bang(messaging_api, event.reply_token, target_id,
+                  [FlexMessage(alt_text=a, contents=FlexContainer.from_dict(b)) for a, b in cac_the], chi_bang)
+        return
     else:  # bay_ngay
         bubble = menu_bot.build_the_7_ngay(menu_bot.tinh_7_ngay(hom_nay))
         if bubble is None:

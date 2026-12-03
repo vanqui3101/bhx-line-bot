@@ -136,19 +136,43 @@ def _bang_muc_tieu_vai_tro(ch, ds_muc, nguoi, vai_tro):
 # ---------------------------------------------------------------------------
 # THẺ 1: MỤC TIÊU NGÀY TỪNG BẠN
 # ---------------------------------------------------------------------------
-def build_the_muc_tieu(ngay_str, ch, tb):
-    """ch = muc_tieu_ngay.tinh_cua_hang(ngay); tb = muc_tieu_ngay.chia_tung_ban(ch, phan_line)."""
+_RAU_X2_GHI = {  # (03/12/2026) ghi rõ đúng mã được tính để các bạn không báo nhầm
+    "bido": "Bí đỏ hồ lô: CHỈ tính bí đỏ hồ lô TRÁI · KHÔNG tính bí đỏ hồ lô cân kg",
+    "dualeo": "Dưa leo: CHỈ tính dưa leo cân kg · KHÔNG tính dưa leo baby vỉ 500g",
+    "muop": "Mướp hương: tính theo kg",
+    "chanh": "Chanh không hạt: CHỈ tính chanh không hạt cân kg · KHÔNG tính túi 300g",
+    "bap": "Bắp Mỹ: tính theo trái (combo 3 trái tính 3)",
+    "bixanh": "Bí xanh: tính theo kg",
+}
+
+
+def build_the_muc_tieu(ngay_str, ch, tb, chi_vai_tro=None, them_dong=None):
+    """ch = muc_tieu_ngay.tinh_cua_hang(ngay); tb = muc_tieu_ngay.chia_tung_ban(ch, phan_line).
+    (03/12/2026) chi_vai_tro="thu_ngan"/"fresh": thẻ RIÊNG của 1 line (anh Quí: đăng phân line trả 2 thẻ riêng).
+    them_dong: dòng ghi thêm (VD line không có mục tiêu)."""
     body = []
     chua_dk = []
-    khong_muc = []  # (23/11/2026) vai trò đang không có mục tiêu (Fresh từ 23/11) -> chỉ ghi tên, không vẽ bảng
-    for vai_tro, tieu_de, ds_muc in (("thu_ngan", "THU NGÂN", ch["thu_ngan"]), ("fresh", "FRESH", ch["fresh"])):
+    khong_muc = list(them_dong or [])  # (23/11/2026) vai trò đang không có mục tiêu -> chỉ ghi tên, không vẽ bảng
+    cac_vt = [x for x in (("thu_ngan", "THU NGÂN", ch["thu_ngan"]), ("fresh", "FRESH", ch["fresh"]))
+              if chi_vai_tro in (None, x[0])]
+    canh_bao = []
+    for vai_tro, tieu_de, ds_muc in cac_vt:
         nguoi = sorted(tb.get(vai_tro) or [], key=lambda n: (0 if n["ca"][0] == "sang" else 1, len(n["ca"])))
         if not ds_muc:
             ds_t = [f"{n['ten']} ({ca_txt(n['ca'])})" for n in nguoi]
             if ds_t:
                 khong_muc.append(tieu_de.capitalize() + ": " + " · ".join(ds_t) + " – không chia mục tiêu bán")
             continue
-        body += [_sec(tieu_de), _bang_muc_tieu_vai_tro(ch, ds_muc, nguoi, vai_tro)]
+        if chi_vai_tro and not nguoi:
+            canh_bao.append(f"Bài phân line chưa có tên bạn nào ở line {tieu_de} – anh kiểm tra lại tiêu đề và tên giúp em")
+        body += ([] if chi_vai_tro else [_sec(tieu_de)]) + [_bang_muc_tieu_vai_tro(ch, ds_muc, nguoi, vai_tro)]
+        ghi_x2 = [_RAU_X2_GHI[k] for k in ds_muc
+                  if k in _RAU_X2_GHI and (k != "bap" or ch["ngay"] >= "2026-12-01")]  # bắp Mỹ T11 là chương trình khác
+        if ghi_x2:
+            body.append({"type": "box", "layout": "vertical", "paddingAll": "8px", "paddingStart": "12px",
+                         "backgroundColor": "#FFF4E5", "contents": [
+                             _t("🥬 Rau củ đặt gấp 2 sức bán – chỉ tính đúng mã:", "xs", RED, True)]
+                         + [_t("· " + x, "xxs", GRAY) for x in ghi_x2]})
         if "rau" in ds_muc:
             # (23/11/2026) anh Quí: ghi rõ để các bạn không hiểu lầm loại rau được tính
             body.append({"type": "box", "layout": "vertical", "paddingAll": "8px", "paddingStart": "12px",
@@ -165,7 +189,8 @@ def build_the_muc_tieu(ngay_str, ch, tb):
                 pass
     # (27/11/2026) mục CHUNG thu ngân + fresh (Trứng xả tồn): ghi rõ để các bạn hiểu số mỗi bạn là phần chia chung
     for k in dict.fromkeys(ch["thu_ngan"] + ch["fresh"]):
-        if k in ch.get("chung", []) and k in ch["thu_ngan"] and k in ch["fresh"]:
+        if (k in ch.get("chung", []) and k in ch["thu_ngan"] and k in ch["fresh"]
+                and (chi_vai_tro is None or k in ch[chi_vai_tro])):
             body.append({"type": "box", "layout": "vertical", "paddingAll": "8px", "paddingStart": "12px",
                          "backgroundColor": "#FFF4E5", "contents": [
                              _t(f"🥚 {_ten_muc(k, ch)}: mục tiêu CHUNG cả thu ngân + fresh "
@@ -180,11 +205,10 @@ def build_the_muc_tieu(ngay_str, ch, tb):
                      "contents": [_t(dong_kmt, "xs", GRAY)]})
     fmcg = tb.get("fmcg") or {}
     ds_fmcg = [f"{t} ({'sáng' if ca == 'sang' else 'chiều'})" for ca in ("sang", "chieu") for t in fmcg.get(ca, [])]
-    if ds_fmcg:
+    if ds_fmcg and chi_vai_tro in (None, "thu_ngan"):
         body.append({"type": "box", "layout": "vertical", "paddingAll": "8px", "paddingStart": "12px",
                      "contents": [_t("FMCG: " + " · ".join(ds_fmcg) + " – không chia mục tiêu bán", "xs", GRAY)]})
-    canh_bao = []
-    if not (tb.get("thu_ngan") or tb.get("fresh")):
+    if not chi_vai_tro and not (tb.get("thu_ngan") or tb.get("fresh")):
         canh_bao.append("Bot chưa đọc được tên bạn nào trong bài phân line – anh kiểm tra lại tiêu đề THU NGÂN / FRESH và tên giúp em")
     for t in chua_dk:
         canh_bao.append(f"{t} chưa đăng ký LINE với bot → {t} gõ \"DK {t}\" 1 lần để bot nhận báo cáo cuối ngày")
@@ -195,10 +219,34 @@ def build_the_muc_tieu(ngay_str, ch, tb):
     body.append({"type": "box", "layout": "vertical", "paddingStart": "12px", "paddingEnd": "12px", "paddingTop": "8px",
                  "contents": [_t("Cuối ngày (chậm nhất 21h45) các bạn nhắn số bán được vào nhóm · "
                                  "anh nạp file chốt rồi gõ CHỐT SỐ", "xxs", GRAY)]})
-    return _bubble(f"MỤC TIÊU NGÀY · {_ngay_hien(ngay_str)}",
+    ten_line = {"thu_ngan": "THU NGÂN", "fresh": "FRESH"}.get(chi_vai_tro)
+    return _bubble(f"MỤC TIÊU {ten_line} · {_ngay_hien(ngay_str)}" if ten_line
+                   else f"MỤC TIÊU NGÀY · {_ngay_hien(ngay_str)}",
                    [f"Ngày {ch['ngay_thu']}/{ch['so_ngay']} · đơn vị: triệu",
                     "Ca sáng 40% · ca chiều 60% · chia đều trong ca · đã dồn phần thiếu/dư"],
                    body)
+
+
+def build_cac_the_muc_tieu(ngay_str, ch, tb):
+    """(03/12/2026) anh Quí: đăng bài phân line -> 2 THẺ RIÊNG: 1 thẻ THU NGÂN, 1 thẻ FRESH.
+    Line nào hôm đó không có mục tiêu thì không ra thẻ riêng, tên các bạn line đó ghi ở thẻ còn lại.
+    Trả về [(alt_text, bubble)]."""
+    ngay_txt = f"{ngay_str[8:10]}/{ngay_str[5:7]}"
+    co = [vt for vt in ("thu_ngan", "fresh") if ch[vt]]
+    if not co:
+        return [(f"Mục tiêu ngày từng bạn {ngay_txt}", build_the_muc_tieu(ngay_str, ch, tb))]
+    them = []
+    for vt, tieu_de in (("thu_ngan", "Thu ngân"), ("fresh", "Fresh")):
+        if vt not in co:
+            nguoi = sorted(tb.get(vt) or [], key=lambda n: (0 if n["ca"][0] == "sang" else 1, len(n["ca"])))
+            ds_t = [f"{n['ten']} ({ca_txt(n['ca'])})" for n in nguoi]
+            if ds_t:
+                them.append(f"{tieu_de}: " + " · ".join(ds_t) + " – không chia mục tiêu bán")
+    kq = []
+    for i, vt in enumerate(co):
+        kq.append((f"Mục tiêu {'thu ngân' if vt == 'thu_ngan' else 'fresh'} {ngay_txt}",
+                   build_the_muc_tieu(ngay_str, ch, tb, chi_vai_tro=vt, them_dong=them if i == 0 else None)))
+    return kq
 
 
 # ---------------------------------------------------------------------------

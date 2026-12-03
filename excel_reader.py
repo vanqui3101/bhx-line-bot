@@ -182,6 +182,10 @@ def he_so_kg_thit(don_vi, ten_upper):
     return 1.0
 
 
+# (03/12/2026) ĐẶT HÀNG GẤP 2 SỨC BÁN · 6 MÃ RAU CỦ T12 (file miền anh Hoàng) — đếm theo MÃ SẢN PHẨM, không tính tặng.
+#   Bí đỏ hồ lô TRÁI · dưa leo kg · mướp hương kg · chanh không hạt kg · bắp Mỹ trái · bí xanh kg
+RAU_X2_MA = ("1233020000251", "2701122050100", "2701122049400", "1233020000236", "1232844000034", "2701122050000")
+
 # (29/11/2026) Táo Nam Phi giòn ngọt HỘP 500gr (mã mới, về từ 02/12) — dò theo tên, bỏ túi 1kg
 TAO_NAM_PHI_500_RE = re.compile(r"TÁO\s+NAM\s+PHI.*500\s*G")
 TRUNG_GA_H10_RE = re.compile(r"TRỨNG\s+GÀ\s+HỘP\s*10(?!\d)")
@@ -352,6 +356,7 @@ def _empty_day_acc():
         "bap_my_trai": 0.0,
         "banh_tuoi_goi": 0.0,
         "rau_la_goi": 0.0,
+        "rau_x2": {ma: 0.0 for ma in RAU_X2_MA},
         "tkdh_ban": {},
     }
 
@@ -425,6 +430,8 @@ def _finish_day_payload(ngay_str, acc):
         "banh_tuoi_goi": acc["banh_tuoi_goi"],
         # (23/11/2026) Rau lá gói 500g/300g — số gói (Fresh)
         "rau_la_goi": acc["rau_la_goi"],
+        # (03/12/2026) 6 mã rau củ x2 — số bán (trái / kg) theo mã sản phẩm
+        "rau_x2": {ma: round(v, 3) for ma, v in acc["rau_x2"].items()},
         # (27/11/2026) Tồn kho dài hạn — số bán theo từng model (đơn vị lẻ)
         "tkdh_ban": acc["tkdh_ban"],
         # (29/11/2026) tổng đơn vị bán của các mã TKDH còn phải xả (bỏ mã đã xả xong, VD Coke) — mục tiêu T12
@@ -583,6 +590,11 @@ def read_category_rows_by_date(input_path):
         # ---- (29/11/2026) TÁO NAM PHI HỘP 500GR -> số hộp trả tiền ----
         if not la_tang and TAO_NAM_PHI_500_RE.search(unicodedata.normalize("NFC", ten_sp_upper)):
             acc["tao_nam_phi_hop"] += sl_thuc_xuat
+        # ---- (03/12/2026) 6 MÃ RAU CỦ x2 -> số bán theo mã sản phẩm ----
+        if not la_tang and i_ma_sp is not None and i_ma_sp < len(row):
+            ma_x2 = str(row[i_ma_sp] or "").strip()
+            if ma_x2 in acc["rau_x2"]:
+                acc["rau_x2"][ma_x2] += sl_thuc_xuat
         # ---- (23/11/2026) RAU LÁ GÓI 500G/300G -> số gói ----
         if not la_tang and i_model is not None and i_model < len(row) and str(row[i_model] or "").strip() in RAU_LA_GOI_MODELS:
             acc["rau_la_goi"] += sl_thuc_xuat

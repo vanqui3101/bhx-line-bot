@@ -442,7 +442,7 @@ def build_the_ln_fresh(p):
 # 4. MỤC TIÊU TỪNG BẠN HÔM NAY (thu ngân + fresh, theo bài phân line)
 # ---------------------------------------------------------------------------
 def build_the_muc_tieu_hom_nay(hom_nay_str):
-    """Trả về (bubble, None) hoặc (None, câu báo lỗi)."""
+    """Trả về ([(alt, bubble)], None) hoặc (None, câu báo lỗi). (03/12/2026) 2 thẻ riêng thu ngân / fresh."""
     import muc_tieu_flex
     ch = muc_tieu_ngay.tinh_cua_hang(hom_nay_str)
     if ch is None:
@@ -452,7 +452,7 @@ def build_the_muc_tieu_hom_nay(hom_nay_str):
         return None, ("Hôm nay chưa có bài phân line nên chưa chia mục tiêu từng bạn anh ạ – "
                       "anh đăng bài phân line là bot chia ngay.")
     tb = muc_tieu_ngay.chia_tung_ban(ch, pl)
-    return muc_tieu_flex.build_the_muc_tieu(hom_nay_str, ch, tb), None
+    return muc_tieu_flex.build_cac_the_muc_tieu(hom_nay_str, ch, tb), None
 
 
 # ---------------------------------------------------------------------------

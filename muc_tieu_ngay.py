@@ -46,7 +46,9 @@ TEN_NHAN_VIEN = ["Mi", "Quyên", "Sang", "Thi", "Ánh", "Linh", "Tiền", "Son"]
 # (23/11/2026) + Bánh tươi mua 1 tặng 1 thứ 3 24/11: 100 gói trả tiền (= 100 suất)
 # (27/11/2026) Từ 28/11: bỏ Táo; thêm lại TRỨNG xả tồn — mục tiêu CHUNG thu ngân + fresh (có ở cả 2 danh sách)
 # (29/11/2026) T12: + Tồn kho dài hạn (đếm từng đơn vị sp, giao thu ngân)
-MUC_THU_NGAN = ["sk", "dm", "snack", "bt", "banh", "trung", "bap", "tao", "nam", "celano", "c2", "ng888", "tkdh", "kdr"]
+# (03/12/2026) T12: + 6 mã rau củ "đặt hàng gấp 2 sức bán" (miền anh Hoàng) theo lịch 05–25/12 — anh Quí chốt giao THU NGÂN
+MUC_THU_NGAN = ["sk", "dm", "snack", "bt", "banh", "trung", "bido", "dualeo", "muop", "chanh", "bap", "bixanh",
+                "tao", "nam", "celano", "c2", "ng888", "tkdh", "kdr"]
 # (23/11/2026) Fresh từ 24/11 chỉ bán RAU LÁ gói 500g/300g (min 40 gói/ngày); cá/trứng/heo đã ngưng
 # (30/11/2026) T12: + Thịt (kg, cả ngành thịt) thi đua sản lượng — giao Fresh
 MUC_FRESH = ["rau", "ca", "trung", "thit", "heo"]
@@ -83,7 +85,20 @@ MUC = {
     "heo": {"ten": "Heo C.P", "don_vi": "kg", "vai_tro": "fresh", "truong": "heo_cp_kg"},
     # (30/11/2026) thi đua thịt T12 (heo + gà + bò, địa phương + nhập khẩu) tính KG; mục tiêu kg chẵn
     "thit": {"ten": "Thịt", "don_vi": "kg", "vai_tro": "fresh", "truong": "thit_kg", "nguyen": True},
+    # (03/12/2026) Đặt hàng gấp 2 sức bán — 6 mã rau củ, đếm đúng MÃ SẢN PHẨM trong file của miền (POS 76, không tính tặng)
+    "bido": {"ten": "Bí đỏ hồ lô", "don_vi": "trái", "vai_tro": "thu_ngan", "truong": "rau_x2.1233020000251",
+             "nguyen": True},
+    "dualeo": {"ten": "Dưa leo", "don_vi": "kg", "vai_tro": "thu_ngan", "truong": "rau_x2.2701122050100"},
+    "muop": {"ten": "Mướp hương", "don_vi": "kg", "vai_tro": "thu_ngan", "truong": "rau_x2.2701122049400"},
+    "chanh": {"ten": "Chanh không hạt", "don_vi": "kg", "vai_tro": "thu_ngan", "truong": "rau_x2.1233020000236"},
+    "bixanh": {"ten": "Bí xanh", "don_vi": "kg", "vai_tro": "thu_ngan", "truong": "rau_x2.2701122050000"},
 }
+
+
+def vai_tro_muc(key, cfg_thang=None):
+    """(03/12/2026) Vai trò của 1 mục trong tháng: MUC_TIEU_THANG[tháng][key]["vai_tro"] nếu có, không thì theo MUC
+    (để sau này 1 mục đổi line theo tháng mà không ảnh hưởng số các tháng trước)."""
+    return ((cfg_thang or {}).get(key) or {}).get("vai_tro") or MUC[key]["vai_tro"]
 
 # Mục tiêu tháng (chốt với anh Quí 01/11/2026)
 #  sk: base T9 x120% (chia theo tỉ trọng 4 ngành ĐMSK 471tr) · dm = sữa mát + kem + đông lạnh · hmp: base T10 x115%
@@ -96,7 +111,9 @@ NHAN_NGAN = {"sk": "sữa khô", "celano": "Celano", "dm": "đông mát", "hmp":
              "ca": "cá", "trung": "trứng", "heo": "heo C.P", "nam": "nấm", "kdr": "kem đánh răng",
              "tao": "táo", "snack": "snack M5T5", "banh": "bánh M2T1",  # (02/12) táo T12 là Nam Phi -> ghi chung "táo"
              "bap": "bắp Mỹ", "bt": "bánh tươi 1+1",
-             "rau": "rau lá", "tkdh": "tồn kho dài hạn", "thit": "thịt"}
+             "rau": "rau lá", "tkdh": "tồn kho dài hạn", "thit": "thịt",
+             "bido": "bí đỏ hồ lô", "dualeo": "dưa leo", "muop": "mướp hương", "chanh": "chanh không hạt",
+             "bixanh": "bí xanh"}
 
 MUC_TIEU_THANG = {
     "2026-11": {
@@ -192,6 +209,20 @@ MUC_TIEU_THANG = {
         # Hổ báo: tri ân bánh tươi mua 1 tặng 1 thứ Ba 01/12 — 100 suất = 100 gói trả tiền
         "bt": {"chi_trong_giai_doan": True,
                "giai_doan": [{"tu": "2026-12-01", "den": "2026-12-01", "muc_tieu": 100}]},
+        # (03/12/2026) ĐẶT HÀNG GẤP 2 SỨC BÁN · 6 MÃ RAU CỦ · 3 CHU KỲ (file miền RSM anh Hoàng, sức bán TB 21–30/11,
+        #   POS 3624). anh Quí chốt: mục tiêu ngày = cột "Đặt/ngày" của 8363, giao THU NGÂN (chỉ thu ngân),
+        #   mỗi mã chỉ chạy đúng ngày bán, hết đợt thì tự ẩn (phần còn thiếu bỏ, không chuyển sang mã sau).
+        #   Thiếu thì chia đều cho các ngày còn lại của đợt mã đó; bán dư không làm giảm (sàn = Đặt/ngày).
+        **{k: {"chi_trong_giai_doan": True, "san_ngay": dat,
+               "giai_doan": [{"tu": tu, "den": den, "muc_tieu": round(dat * so_ngay, 3)}]}
+           for k, dat, tu, den, so_ngay in (
+               ("bido", 6, "2026-12-05", "2026-12-08", 4),      # chu kỳ 1 · bí đỏ hồ lô TRÁI (chỉ mã trái)
+               ("dualeo", 4.6, "2026-12-09", "2026-12-11", 3),  # chu kỳ 1 · dưa leo kg
+               ("muop", 2.8, "2026-12-12", "2026-12-15", 4),    # chu kỳ 2 · mướp hương kg
+               ("chanh", 0.9, "2026-12-16", "2026-12-18", 3),   # chu kỳ 2 · chanh không hạt kg
+               ("bap", 39, "2026-12-19", "2026-12-22", 4),      # chu kỳ 3 · bắp Mỹ trái
+               ("bixanh", 2.7, "2026-12-23", "2026-12-25", 3),  # chu kỳ 3 · bí xanh kg
+           )},
     },
 }
 
@@ -447,9 +478,11 @@ def tinh_cua_hang(ngay_str):
             # các mục đang áp dụng hôm đó (thi đua theo chu kỳ chỉ có trong chu kỳ)
             # (30/11/2026) mục CHUNG (trứng) chỉ hiện ở thu ngân khi tháng đó còn chia chung (T12: trứng gom hết cho Fresh)
             "chung": [k for k in muc if MUC[k].get("chung") and not cfg_thang[k].get("chi_fresh")],
-            "thu_ngan": [k for k in MUC_THU_NGAN if k in muc and (MUC[k]["vai_tro"] == "thu_ngan"
+            "thu_ngan": [k for k in MUC_THU_NGAN if k in muc and (vai_tro_muc(k, cfg_thang) == "thu_ngan"
                          or (MUC[k].get("chung") and not cfg_thang[k].get("chi_fresh")))],
-            "fresh": [k for k in MUC_FRESH if k in muc],
+            # (03/12/2026) chỉ lấy mục vai trò fresh (hoặc mục chung) — Bắp Mỹ T11 là của thu ngân
+            "fresh": [k for k in MUC_FRESH if k in muc and (vai_tro_muc(k, cfg_thang) == "fresh"
+                                                             or MUC[k].get("chung"))],
             "ngay_thieu": [datetime.strptime(x, "%Y-%m-%d").strftime("%d/%m") for x in sorted(thieu)],
             "muc": muc}
 
@@ -565,6 +598,14 @@ _TU_KHOA = [
     ("rau", r"rau\s*la|(?<![a-z0-9])rau(?![a-z0-9])(?!\s*cau)"),
     ("bt", r"banh\s*tuoi|(?<![a-z0-9])bt(?![a-z0-9])|(?<![a-z0-9])m1t1(?![a-z0-9])"),
     ("bap", r"bap\s*my|(?<![a-z0-9])bap(?![a-z0-9])"),
+    # (03/12/2026) 6 mã rau củ x2 (bắp Mỹ dùng chung mục "bap" ở trên)
+    ("bido", r"(?<![a-z0-9])bi\s*do(?:\s*ho\s*lo)?(?:\s*trai)?(?![a-z0-9])"),
+    ("bixanh", r"(?<![a-z0-9])bi\s*xanh(?![a-z0-9])"),
+    ("dualeo", r"(?<![a-z0-9])dua\s*leo(?![a-z0-9])"),
+    ("muop", r"(?<![a-z0-9])muop(?:\s*huong)?(?![a-z0-9])"),
+    # "chanh" của C2/trà (c2 chanh, trà xanh chanh, vị chanh, hương chanh) không phải chanh không hạt
+    ("chanh", r"(?<![a-z0-9])(?<!c2 )(?<!c2)(?<!tra )(?<!xanh )(?<!vi )(?<!huong )(?<!up )"
+              r"chanh(?:\s*khong\s*hat)?(?![a-z0-9])"),
     ("banh", r"(?<![a-z0-9])m2t1(?![a-z0-9])|(?<![a-z0-9])banh(?![a-z0-9])(?!\s*tuoi)"),
     ("celano", r"celano|(?<![a-z0-9])cel(?![a-z0-9])|co\s*thach|(?<![a-z0-9])thach(?![a-z0-9])"),
     ("hmp", r"hoa\s*my\s*pham|hoa\s*pham|my\s*pham|(?<![a-z0-9])hmp(?![a-z0-9])"),
@@ -698,9 +739,11 @@ def doc_bao_cao(text, che_doan=None):
             else:
                 ghi.append(f"{'Cá (THS)' if key == 'ca' else MUC[key]['ten']} {fmt_so(v, 'x')} "
                            f"{_DON_VI_HIEN.get(u, u)} – cần báo bằng tiền")
-        elif key in ("heo", "thit"):  # kg (báo gram thì đổi ra kg)
+        elif don_vi == "kg":  # heo, thịt, (03/12) dưa leo, mướp, chanh, bí xanh — báo gram thì đổi ra kg
             if loai != "tien_tr":
                 gt = v / 1000 if u == "g" else v
+            elif key not in ("heo", "thit"):
+                ghi.append(f"{MUC[key]['ten']} cần báo theo kg")
         else:  # c2 lốc · 888 túi · trứng vỉ
             if loai == "tien_tr":
                 ghi.append(f"{MUC[key]['ten']} cần báo theo {don_vi}")
