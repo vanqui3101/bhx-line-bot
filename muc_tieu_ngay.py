@@ -88,10 +88,10 @@ MUC = {
     # (03/12/2026) Đặt hàng gấp 2 sức bán — 6 mã rau củ, đếm đúng MÃ SẢN PHẨM trong file của miền (POS 76, không tính tặng)
     "bido": {"ten": "Bí đỏ hồ lô", "don_vi": "trái", "vai_tro": "thu_ngan", "truong": "rau_x2.1233020000251",
              "nguyen": True},
-    "dualeo": {"ten": "Dưa leo", "don_vi": "kg", "vai_tro": "thu_ngan", "truong": "rau_x2.2701122050100"},
-    "muop": {"ten": "Mướp hương", "don_vi": "kg", "vai_tro": "thu_ngan", "truong": "rau_x2.2701122049400"},
-    "chanh": {"ten": "Chanh không hạt", "don_vi": "kg", "vai_tro": "thu_ngan", "truong": "rau_x2.1233020000236"},
-    "bixanh": {"ten": "Bí xanh", "don_vi": "kg", "vai_tro": "thu_ngan", "truong": "rau_x2.2701122050000"},
+    "dualeo": {"ten": "Dưa leo", "don_vi": "kg", "vai_tro": "thu_ngan", "truong": "rau_x2.2701122050100", "nguyen": True},
+    "muop": {"ten": "Mướp hương", "don_vi": "kg", "vai_tro": "thu_ngan", "truong": "rau_x2.2701122049400", "nguyen": True},
+    "chanh": {"ten": "Chanh không hạt", "don_vi": "kg", "vai_tro": "thu_ngan", "truong": "rau_x2.1233020000236", "nguyen": True},
+    "bixanh": {"ten": "Bí xanh", "don_vi": "kg", "vai_tro": "thu_ngan", "truong": "rau_x2.2701122050000", "nguyen": True},
 }
 
 
@@ -212,16 +212,19 @@ MUC_TIEU_THANG = {
         # (03/12/2026) ĐẶT HÀNG GẤP 2 SỨC BÁN · 6 MÃ RAU CỦ · 3 CHU KỲ (file miền RSM anh Hoàng, sức bán TB 21–30/11,
         #   POS 3624). anh Quí chốt: mục tiêu ngày = cột "Đặt/ngày" của 8363, giao THU NGÂN (chỉ thu ngân),
         #   mỗi mã chỉ chạy đúng ngày bán, hết đợt thì tự ẩn (phần còn thiếu bỏ, không chuyển sang mã sau).
-        #   Thiếu thì chia đều cho các ngày còn lại của đợt mã đó; bán dư không làm giảm (sàn = Đặt/ngày).
-        **{k: {"chi_trong_giai_doan": True, "san_ngay": dat,
-               "giai_doan": [{"tu": tu, "den": den, "muc_tieu": round(dat * so_ngay, 3)}]}
-           for k, dat, tu, den, so_ngay in (
-               ("bido", 6, "2026-12-05", "2026-12-08", 4),      # chu kỳ 1 · bí đỏ hồ lô TRÁI (chỉ mã trái)
-               ("dualeo", 4.6, "2026-12-09", "2026-12-11", 3),  # chu kỳ 1 · dưa leo kg
-               ("muop", 2.8, "2026-12-12", "2026-12-15", 4),    # chu kỳ 2 · mướp hương kg
-               ("chanh", 0.9, "2026-12-16", "2026-12-18", 3),   # chu kỳ 2 · chanh không hạt kg
-               ("bap", 39, "2026-12-19", "2026-12-22", 4),      # chu kỳ 3 · bắp Mỹ trái
-               ("bixanh", 2.7, "2026-12-23", "2026-12-25", 3),  # chu kỳ 3 · bí xanh kg
+        #   Thiếu thì chia đều cho các ngày còn lại của đợt mã đó; bán dư không làm giảm (sàn = mục tiêu ngày).
+        # (03/12/2026 09h) anh Quí chốt lại: hàng TRÁI x3 số Đặt/ngày (riêng bắp Mỹ x1,5); hàng KG làm tròn LÊN
+        #   kg chẵn cho cả shop rồi chia nguyên cho từng bạn.
+        # (03/12/2026 09h15) anh Quí: số nào DƯỚI 5 thì x3 (mướp 3 -> 9, chanh 1 -> 3, bí xanh 3 -> 9); dưa leo giữ 5kg.
+        **{k: {"chi_trong_giai_doan": True, "san_ngay": math.ceil(dat * he_so - 1e-9),
+               "giai_doan": [{"tu": tu, "den": den, "muc_tieu": math.ceil(dat * he_so - 1e-9) * so_ngay}]}
+           for k, dat, he_so, tu, den, so_ngay in (
+               ("bido", 6, 3, "2026-12-05", "2026-12-08", 4),       # chu kỳ 1 · bí đỏ hồ lô TRÁI x3 = 18 trái/ngày
+               ("dualeo", 4.6, 1, "2026-12-09", "2026-12-11", 3),   # chu kỳ 1 · dưa leo -> 5 kg/ngày
+               ("muop", 2.8, 3, "2026-12-12", "2026-12-15", 4),     # chu kỳ 2 · mướp hương 3kg x3 -> 9 kg/ngày
+               ("chanh", 0.9, 3, "2026-12-16", "2026-12-18", 3),    # chu kỳ 2 · chanh không hạt 1kg x3 -> 3 kg/ngày
+               ("bap", 39, 1.5, "2026-12-19", "2026-12-22", 4),     # chu kỳ 3 · bắp Mỹ x1,5 = 59 trái/ngày
+               ("bixanh", 2.7, 3, "2026-12-23", "2026-12-25", 3),   # chu kỳ 3 · bí xanh 3kg x3 -> 9 kg/ngày
            )},
     },
 }
