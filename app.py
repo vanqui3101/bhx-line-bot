@@ -15,6 +15,10 @@ Luồng hoạt động (MỚI):
    - Các bạn nhắn số bán cuối ngày (tự do)   -> bot ghi nhận, nhắc lại số đã hiểu
    - "CHỐT SỐ" (hoặc "chốt số 01/11")        -> thẻ chốt số cuối ngày: mục tiêu ngày cửa hàng + từng bạn
    - "BC <tên> [dd/mm]: <số>" / "XÓA BC <tên> [dd/mm]" -> anh nhập hộ / xoá báo cáo của 1 bạn
+   - LỊCH BẬN (04/12/2026, xem lich_ban.py) — chỉ ở nhóm LICH_BAN_GROUP_ID:
+     thứ 7 9h bot tự đăng thông báo, các bạn nhắn tự do "Sang 11 xin làm sáng, 12 off", 20h30 bot chốt
+     + tag anh. Lệnh của anh (gõ trong nhóm đó): "DK QUẢN LÝ 227216" (1 lần), "lịch bận" (xem),
+     "mở lịch bận" / "chốt lịch bận" / "xoá lịch bận" (chạy tay), "duyệt <tên>" / "không duyệt <tên>"
 CẤU HÌNH (Environment Variables):
 - LINE_CHANNEL_ACCESS_TOKEN  (bắt buộc)
 - LINE_CHANNEL_SECRET        (bắt buộc)
@@ -84,6 +88,7 @@ import gdrive_reader
 import menu_bot
 import mtkm_sieu_thi_phu  # (15/11/2026) MTKM nấm siêu thị phụ (14536 Mỹ Xuyên), tách riêng 8363
 import ton_kho_dai_han  # (27/11/2026) Tồn kho dài hạn 20 mã — lệnh "TKDH"
+import lich_ban  # (04/12/2026) Lịch bận hàng tuần — chỉ chạy trong nhóm LICH_BAN_GROUP_ID
 CHANNEL_ACCESS_TOKEN = os.environ.get("LINE_CHANNEL_ACCESS_TOKEN", "")
 CHANNEL_SECRET = os.environ.get("LINE_CHANNEL_SECRET", "")
 GROUP_ID = os.environ.get("GROUP_ID", "").strip()
@@ -1090,6 +1095,12 @@ if BAT_NHAC_TU_DONG:
     # FMCG chiều -> 19h (nội dung cố định)
     scheduler.add_job(lambda: send_phanline_reminder("chieu", "fmcg", "fmcg_chieu_19h", NOI_DUNG_FMCG_CHIEU),
                        CronTrigger(hour=19, minute=0, timezone=_TZ_VN_SCHEDULER))
+# (04/12/2026) LỊCH BẬN HÀNG TUẦN — mỗi 5 phút kiểm tra: thứ 7 từ 9h00 đăng thông báo (chỉ 1 lần),
+# tới giờ chốt (20h30) gửi bảng tổng hợp tag anh Quí. Chạy 5 phút/lần để bot khởi động lại đúng giờ
+# cũng không bị lỡ. Chỉ gửi vào nhóm lich_ban.LICH_BAN_GROUP_ID.
+scheduler.add_job(lambda: _lich_ban_kiem_tra(),
+                   CronTrigger(minute="*/5", timezone=_TZ_VN_SCHEDULER),
+                   misfire_grace_time=240, coalesce=True, max_instances=1)
 # TỰ ĐỘNG KIỂM TRA GOOGLE DRIVE (MỚI 16/09/2026) — mỗi 4 tiếng 1 lần
 # (2h/6h/10h/14h/18h/22h giờ VN), tự tắt nếu chưa cấu hình GOOGLE_DRIVE_FOLDER_ID.
 scheduler.add_job(lambda: check_google_drive_for_new_files(),
@@ -1509,6 +1520,201 @@ def _loc_phan_line(ngay, ten, items):
         return dict(items), [], None
 
 
+# ---------------------------------------------------------------------------
+# (04/12/2026) LỊCH BẬN HÀNG TUẦN (xem lich_ban.py)
+# ---------------------------------------------------------------------------
+def _tin_v2(text, tags=None):
+    """Đổi chuỗi có {q} / {u0} {u1}... thành tin LINE có TAG THẬT.
+    tags: {"q": uid, "u0": (uid, ten), ...}. Không có uid thì ghi tên chữ thường."""
+    tags = tags or {}
+    sub = {}
+    for k, v in tags.items():
+        uid, ten = (v if isinstance(v, tuple) else (v, "anh Quí"))
+        if uid:
+            sub[k] = {"type": "mention", "mentionee": {"type": "user", "userId": uid}}
+        else:
+            text = text.replace("{" + k + "}", "@" + ten)
+    if not sub:
+        return {"type": "text", "text": text[:4900]}
+    return {"type": "textV2", "text": text[:4900], "substitution": sub}
+
+
+def _gui_line_json(reply_token, to, messages):
+    """Gửi danh sách tin (dạng JSON, có textV2 tag thật): ưu tiên REPLY (miễn phí), lỗi thì PUSH."""
+    messages = messages[:5]
+    hdr = {"Content-Type": "application/json", "Authorization": f"Bearer {CHANNEL_ACCESS_TOKEN}"}
+    if reply_token:
+        try:
+            r = requests.post("https://api.line.me/v2/bot/message/reply", headers=hdr,
+                              json={"replyToken": reply_token, "messages": messages}, timeout=15)
+            if r.status_code < 300:
+                print("[LICH-BAN] reply OK")
+                return True
+            print("[LICH-BAN] reply loi", r.status_code, r.text[:300])
+        except Exception:
+            traceback.print_exc()
+    if not to:
+        return False
+    r = requests.post("https://api.line.me/v2/bot/message/push", headers=hdr,
+                      json={"to": to, "messages": messages}, timeout=15)
+    print("[LICH-BAN] push", r.status_code, r.text[:300] if r.status_code >= 300 else "OK")
+    return r.status_code < 300
+
+
+def _lich_ban_kiem_tra():
+    """Chạy 5 phút/lần (scheduler): mở đợt thứ 7 9h00 + gửi bảng chốt 20h30."""
+    try:
+        now = _now_vn_datetime()
+        gid = lich_ban.LICH_BAN_GROUP_ID
+        tuan = lich_ban.can_mo_tu_dong(now)
+        if tuan:
+            chot, moi = lich_ban.mo_dot(tuan, now)
+            if moi:
+                print(f"[LICH-BAN] mo dot tuan {tuan}, chot {chot}")
+                _gui_line_json(None, gid, [_tin_v2(lich_ban.tin_thong_bao(tuan, chot, now))])
+        for tuan in lich_ban.dot_can_chot(now):
+            lich_ban.danh_dau_da_chot(tuan)  # đánh dấu trước để không gửi trùng
+            print(f"[LICH-BAN] chot dot tuan {tuan}")
+            _gui_line_json(None, gid, [_tin_v2(lich_ban.tin_tong_hop(tuan), {"q": lich_ban.get_quan_ly_uid()})])
+    except Exception:
+        traceback.print_exc()
+
+
+_LB_MO = re.compile(r"^\s*mo\s*lich\s*ban\s*$")
+_LB_CHOT = re.compile(r"^\s*chot\s*lich\s*ban\s*$")
+_LB_XEM = re.compile(r"^\s*(xem\s*)?lich\s*ban\s*$")
+_LB_XOA = re.compile(r"^\s*xoa\s*lich\s*ban\s*$")
+_LB_DK_QL = re.compile(r"^\s*dk\s*quan\s*ly\s*" + lich_ban.MA_QUAN_LY + r"\s*$")
+
+
+def _uid_cua_ten(ten, dk=None):
+    if dk and ten in dk and dk[ten].get("uid"):
+        return dk[ten]["uid"]
+    return storage.get_user_id_da_dang_ky(ten)
+
+
+def _xu_ly_lich_ban(event, text, text_kd, source_type, target_id, messaging_api):
+    """True = tin này là việc của LỊCH BẬN, đã xử lý xong (bên ngoài return luôn)."""
+    uid = getattr(event.source, "user_id", None)
+    rt = event.reply_token
+    # Anh Quí đăng ký làm quản lý (1 lần, nhóm hay chat riêng đều được): "DK QUẢN LÝ 227216"
+    if _LB_DK_QL.match(text_kd):
+        if uid:
+            lich_ban.set_quan_ly_uid(uid)
+            _gui_line_json(rt, target_id, [_tin_v2("Dạ em ghi nhận {q} là quản lý ạ. Lịch bận nhắn sai / báo trễ "
+                                                   "em sẽ báo anh, bảng chốt 20h30 em tag anh.", {"q": uid})])
+        return True
+    if source_type != "group" or target_id != lich_ban.LICH_BAN_GROUP_ID:
+        return False
+    qly = lich_ban.get_quan_ly_uid()
+    now = _now_vn_datetime()
+    gio = _now_vn_time_str()
+    if uid and qly and uid == qly:
+        # ---- Lệnh của anh Quí ----
+        tt, dot = lich_ban.trang_thai(now)
+        if _LB_MO.match(text_kd):
+            tuan = lich_ban.tuan_ke_tiep(now)
+            chot, moi = lich_ban.mo_dot(tuan, now)
+            if moi:
+                _gui_line_json(rt, target_id, [_tin_v2(lich_ban.tin_thong_bao(tuan, chot, now))])
+            else:
+                _gui_line_json(rt, target_id, [_tin_v2(
+                    f"Tuần {lich_ban.ngay_ngan(tuan)} đã mở ghi lịch bận rồi anh ạ "
+                    f"(chốt lúc {chot.strftime('%H:%M %d/%m')}).")])
+            return True
+        if _LB_CHOT.match(text_kd) or _LB_XEM.match(text_kd) or _LB_XOA.match(text_kd):
+            dot = dot or lich_ban.dot_gan_nhat()
+            if not dot:
+                _gui_line_json(rt, target_id, [_tin_v2("Chưa có đợt ghi lịch bận nào anh ạ.")])
+                return True
+            tuan = dot["tuan_bd"]
+            if _LB_XOA.match(text_kd):
+                lich_ban.xoa_dot(tuan)
+                _gui_line_json(rt, target_id, [_tin_v2(
+                    f"Em đã xoá đợt lịch bận tuần {lich_ban.ngay_ngan(tuan)} và mọi lịch đã ghi ạ.")])
+            elif _LB_CHOT.match(text_kd):
+                lich_ban.chot_ngay(tuan, now)
+                _gui_line_json(rt, target_id, [_tin_v2(lich_ban.tin_tong_hop(tuan), {"q": qly})])
+            else:
+                _gui_line_json(rt, target_id, [_tin_v2(
+                    lich_ban.tin_tong_hop(tuan, "LỊCH BẬN", chot=dot["da_chot"]), {"q": qly})])
+            return True
+        lenh = lich_ban.doc_lenh_duyet(text)
+        if lenh and dot:
+            dong_y, ten = lenh
+            tre = lich_ban.lay_tre(dot["tuan_bd"])
+            if not tre:
+                return False
+            if ten is None:
+                if len(tre) > 1:
+                    _gui_line_json(rt, target_id, [_tin_v2(
+                        "Đang có " + str(len(tre)) + " bạn báo trễ (" + ", ".join(tre) +
+                        "), anh ghi rõ tên giúp em, VD: duyệt " + list(tre)[0])])
+                    return True
+                ten = list(tre)[0]
+            if ten not in tre:
+                _gui_line_json(rt, target_id, [_tin_v2(f"{ten} không có lịch báo trễ nào đang chờ duyệt anh ạ.")])
+                return True
+            r = tre[ten]
+            tags = {"u0": (r["uid"] or _uid_cua_ten(ten), ten)}
+            if dong_y:
+                lich_ban.duyet_tre(dot["tuan_bd"], ten)
+                msgs = [_tin_v2("✅ {u0} anh Quí đã duyệt lịch báo trễ: " + lich_ban.tom_tat_muc(r["muc"]), tags)]
+                dk = lich_ban.lay_dang_ky(dot["tuan_bd"])
+                for iso, ds in lich_ban.tim_trung_off(dk, ten)[:3]:
+                    msgs.append(_tin_v2(f"⚠️ Lưu ý: {lich_ban.ngay_ngan(iso)} có {len(ds)} bạn off ({', '.join(ds)})"))
+                _gui_line_json(rt, target_id, msgs)
+            else:
+                lich_ban.xoa_tre(dot["tuan_bd"], ten)
+                _gui_line_json(rt, target_id, [_tin_v2(
+                    "❌ {u0} anh Quí không duyệt lịch báo trễ: " + lich_ban.tom_tat_muc(r["muc"]), tags)])
+            return True
+        return False  # tin khác của anh: để các tính năng cũ xử lý
+    # ---- Tin của các bạn ----
+    if not uid or not text:
+        return False
+    tt, dot = lich_ban.trang_thai(now)
+    if not tt:
+        return False
+    kq = lich_ban.doc_tin(text, dot["tuan_bd"])
+    if not kq["la_lich"]:
+        return False
+    ten = kq["ten"] or storage.get_ten_ngan_tu_user_id(uid)
+    print(f"[LICH-BAN] {tt} ten={ten} kq={kq}")
+    if tt == "tre":
+        if kq["loi"] or not ten:
+            return False  # sau giờ chốt: tin đọc không ra thì bỏ qua, không làm phiền
+        hom_nay = now.strftime("%Y-%m-%d")
+        muc = {iso: lo for iso, lo in kq["muc"].items() if iso >= hom_nay}
+        if not muc:
+            return False
+        lich_ban.luu_tre(dot["tuan_bd"], ten, uid, muc, gio)
+        _gui_line_json(rt, target_id, [
+            _tin_v2(lich_ban.tin_tre_nhom(ten)),
+            _tin_v2(lich_ban.tin_tre_quan_ly(ten, gio, muc), {"q": qly}),
+        ])
+        return True
+    # tt == "mo": trong giờ ghi lịch
+    if kq["loi"] or not ten:
+        loi = kq["loi"] or "không biết tài khoản này là bạn nào (tin không ghi tên ở đầu)"
+        _gui_line_json(rt, target_id, [_tin_v2(lich_ban.tin_khong_hieu_nhom(ten))])
+        if qly:
+            _gui_line_json(None, qly, [_tin_v2(lich_ban.tin_khong_hieu_quan_ly(ten, gio, text, loi))])
+        else:
+            print("[LICH-BAN] chua co uid quan ly (anh go DK QUAN LY 227216) -> khong bao 1-1 duoc")
+        return True
+    # tin ghi tên bạn khác (nhắn hộ) thì tag đúng bạn có tên trong tin
+    uid_ten = uid if storage.get_ten_ngan_tu_user_id(uid) == ten else (_uid_cua_ten(ten) or uid)
+    lich_ban.luu_dang_ky(dot["tuan_bd"], ten, uid_ten, kq["muc"], gio)
+    msgs = [_tin_v2(lich_ban.tin_xac_nhan(ten, kq["muc"]))]
+    dk = lich_ban.lay_dang_ky(dot["tuan_bd"])
+    for iso, ds in lich_ban.tim_trung_off(dk, ten)[:4]:
+        tags = {f"u{i}": (_uid_cua_ten(t, dk), t) for i, t in enumerate(ds)}
+        msgs.append(_tin_v2(lich_ban.tin_canh_bao_trung(iso, len(ds)), tags))
+    _gui_line_json(rt, target_id, msgs)
+    return True
+
+
 @handler.add(MessageEvent, message=TextMessageContent)
 def handle_text_message(event):
     text = (event.message.text or "").strip()
@@ -1609,6 +1815,12 @@ def handle_text_message(event):
             except Exception:
                 traceback.print_exc()
             return
+        # (04/12/2026) LỊCH BẬN HÀNG TUẦN — chỉ ở nhóm lich_ban.LICH_BAN_GROUP_ID (+ lệnh "DK QUẢN LÝ 227216")
+        try:
+            if _xu_ly_lich_ban(event, text, text_kd, source_type, target_id, messaging_api):
+                return
+        except Exception:
+            traceback.print_exc()
         # ---- [TẠM THỜI - TEST] So sánh tag "@Tất cả" và tag 1 người cụ thể ----
         # Gõ trong nhóm: "TEST TAG ALL" hoặc "TEST TAG <Tên>" (VD: "TEST TAG Mi").
         # Xem log ở Railway để đọc status code + nội dung LINE trả về.
