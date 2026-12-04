@@ -66,6 +66,7 @@ from linebot.v3.messaging import (
     FlexContainer,
 )
 from linebot.v3.webhooks import MessageEvent, FileMessageContent, TextMessageContent, ImageMessageContent, PostbackEvent
+from linebot.v3.webhooks import StickerMessageContent
 from excel_reader import (
     read_all_rows, read_category_rows, read_category_rows_by_date, read_stock_rows, attach_stock_percentage,
     read_thuong_period_rows, count_distinct_dates, detect_file_type,
@@ -89,6 +90,7 @@ import menu_bot
 import mtkm_sieu_thi_phu  # (15/11/2026) MTKM nấm siêu thị phụ (14536 Mỹ Xuyên), tách riêng 8363
 import ton_kho_dai_han  # (27/11/2026) Tồn kho dài hạn 20 mã — lệnh "TKDH"
 import lich_ban  # (04/12/2026) Lịch bận hàng tuần — chỉ chạy trong nhóm LICH_BAN_GROUP_ID
+import nhac_viec  # (04/12/2026) Nhắc NVĐD 18h/20h + chấm điểm sạch đẹp 19h (nhắn riêng 1-1)
 CHANNEL_ACCESS_TOKEN = os.environ.get("LINE_CHANNEL_ACCESS_TOKEN", "")
 CHANNEL_SECRET = os.environ.get("LINE_CHANNEL_SECRET", "")
 GROUP_ID = os.environ.get("GROUP_ID", "").strip()
@@ -706,6 +708,9 @@ def _tieu_de_phan_line(doan_text):
         return ("fmcg", ca)
     if re.match(r"CA\s+(SANG|CHIEU)\b", s):
         return (None, ca)
+    # (04/12/2026) mục NVDD (nhân viên đại diện): "NVDD", "NVĐD ( chiều )", "Nhân viên đại diện"
+    if re.match(r"(NV\s*DD|NHAN\s*VIEN\s*DAI\s*DIEN)\b", s):
+        return ("nvdd", ca)
     return None
 TEN_TU_DONG_HOC = {"Mi": "Mi", "Quyên": "Quyên", "Sang": "Sang", "Thi": "Thi", "Ánh": "Ánh", "Linh": "Linh",
                    "Tiền": "Tiền", "Son": "Son"}
@@ -767,6 +772,15 @@ def _parse_phan_line(text, mentionees):
                   "thu_ngan_names": [], "fresh_names": [], "fmcg_names": []},
     }
 
+    # (04/12/2026) NVĐD: {"sang"/"chieu"/"ca_ngay": [{"uid":..., "ten":...}]} — key riêng, không đụng chia mục tiêu
+    data["nvdd"] = {"sang": [], "chieu": [], "ca_ngay": []}
+    nvdd_ca = None  # khác None = đang ở trong mục NVDD
+
+    def _them_nvdd(uid, ten):
+        ds = data["nvdd"][nvdd_ca]
+        if not any((x["uid"] and x["uid"] == uid) or (x["ten"] and x["ten"] == ten) for x in ds):
+            ds.append({"uid": uid, "ten": ten})
+
     def _them_ten(ten):
         """(01/11/2026) Ghi tên bạn vào đúng vai trò + ca hiện tại (dùng chia mục tiêu từng bạn)."""
         vt = "fmcg" if current_group == "fmcg" else current_role
@@ -798,6 +812,22 @@ def _parse_phan_line(text, mentionees):
         doan_truoc_tag = line[: tag_trong_dong[0][0] - line_start] if tag_trong_dong else line
         tieu_de = _tieu_de_phan_line(doan_truoc_tag)
         is_header = tieu_de is not None
+        if tieu_de and tieu_de[0] == "nvdd":
+            nvdd_ca = tieu_de[1] or "ca_ngay"
+            current_target_users = []
+            for _ix, m_uid in tag_trong_dong:
+                _them_nvdd(m_uid, storage.get_ten_ngan_tu_user_id(m_uid))
+            continue
+        if tieu_de:
+            nvdd_ca = None
+        if nvdd_ca:
+            # dòng trong mục NVDD: tag tên hoặc gõ tên thường — không tính vào thu ngân/fresh/fmcg
+            for _ix, m_uid in tag_trong_dong:
+                _them_nvdd(m_uid, storage.get_ten_ngan_tu_user_id(m_uid))
+            if not tag_trong_dong:
+                for ten in muc_tieu_ngay.nhan_nhieu_ten(line.strip()):
+                    _them_nvdd(storage.get_user_id_da_dang_ky(ten), ten)
+            continue
         if tieu_de:
             vai_tro, ca_moi = tieu_de
             if ca_moi:
@@ -1101,6 +1131,11 @@ if BAT_NHAC_TU_DONG:
 scheduler.add_job(lambda: _lich_ban_kiem_tra(),
                    CronTrigger(minute="*/5", timezone=_TZ_VN_SCHEDULER),
                    misfire_grace_time=240, coalesce=True, max_instances=1)
+# (04/12/2026) NHẮC VIỆC NHẮN RIÊNG: 18h/20h NVĐD, 19h chấm điểm sạch đẹp, 21h báo anh ai chưa xác nhận
+for _gio_nv, _viec_nv in ((18, "nvdd_1"), (19, "cham_diem"), (20, "nvdd_2"), (21, "bao_21h")):
+    scheduler.add_job((lambda v: (lambda: _nhac_viec_chay(v)))(_viec_nv),
+                       CronTrigger(hour=_gio_nv, minute=0, timezone=_TZ_VN_SCHEDULER),
+                       misfire_grace_time=900, coalesce=True, max_instances=1)
 # TỰ ĐỘNG KIỂM TRA GOOGLE DRIVE (MỚI 16/09/2026) — mỗi 4 tiếng 1 lần
 # (2h/6h/10h/14h/18h/22h giờ VN), tự tắt nếu chưa cấu hình GOOGLE_DRIVE_FOLDER_ID.
 scheduler.add_job(lambda: check_google_drive_for_new_files(),
@@ -1715,6 +1750,97 @@ def _xu_ly_lich_ban(event, text, text_kd, source_type, target_id, messaging_api)
     return True
 
 
+# ---------------------------------------------------------------------------
+# (04/12/2026) NHẮC VIỆC NHẮN RIÊNG 1-1 (xem nhac_viec.py)
+# ---------------------------------------------------------------------------
+def _nhan_rieng(uid, text):
+    """Nhắn riêng 1 người. True = LINE nhận (bạn chưa kết bạn với bot thì LINE từ chối)."""
+    if not uid:
+        return False
+    try:
+        return _gui_line_json(None, uid, [_tin_v2(text)])
+    except Exception:
+        traceback.print_exc()
+        return False
+
+
+def _nhac_viec_chay(viec):
+    try:
+        ngay = _ngay_hien_tai_str()
+        if nhac_viec.da_gui(ngay, viec):
+            print(f"[NHAC-VIEC] {viec} {ngay} da chay roi -> bo qua")
+            return
+        anh = lich_ban.get_quan_ly_uid()
+        print(f"[NHAC-VIEC] chay {viec} ngay {ngay} (uid anh={'co' if anh else 'CHUA CO'})")
+        if viec in ("nvdd_1", "nvdd_2"):
+            if ngay < nhac_viec.NGAY_BAT_DAU_NVDD:
+                return
+            lan = 1 if viec == "nvdd_1" else 2
+            pl = storage.get_phan_line(ngay)
+            nv = nhac_viec.nguoi_nhan_nvdd(pl)
+            if nv:
+                if lan == 2 and nhac_viec.da_xac_nhan(ngay, "nvdd", nv["uid"]):
+                    print(f"[NHAC-VIEC] {nv['ten']} da xac nhan NVDD -> khong nhac lan 2")
+                    return
+                ten = nv["ten"] or "Bạn"
+                if _nhan_rieng(nv["uid"], nhac_viec.tin_nvdd_ban(ten, ngay, lan)):
+                    nhac_viec.cho_xac_nhan(ngay, "nvdd", nv["uid"], ten)
+                else:
+                    _nhan_rieng(anh, f"⚠️ Em không nhắn riêng được cho {ten} (NVĐD ngày {ngay[8:10]}/{ngay[5:7]}) "
+                                     f"— có thể bạn chưa kết bạn với bot. Anh nhắc giúp em nha.")
+            else:
+                _nhan_rieng(anh, nhac_viec.tin_nvdd_anh(ngay, lan, nhac_viec.ly_do_nhac_anh(pl)))
+        elif viec == "cham_diem":
+            _nhan_rieng(anh, nhac_viec.tin_cham_diem_anh(ngay))
+            uid_thi = storage.get_user_id_da_dang_ky(nhac_viec.TEN_CHAM_DIEM)
+            if uid_thi and _nhan_rieng(uid_thi, nhac_viec.tin_cham_diem_thi()):
+                nhac_viec.cho_xac_nhan(ngay, "cham_diem", uid_thi, nhac_viec.TEN_CHAM_DIEM)
+            else:
+                _nhan_rieng(anh, f"⚠️ Em không nhắn riêng được cho {nhac_viec.TEN_CHAM_DIEM} để nhắc chấm điểm "
+                                 f"— anh nhắc giúp em nha.")
+        elif viec == "bao_21h":
+            ds = nhac_viec.chua_xac_nhan_can_bao(ngay)
+            if ds:
+                _nhan_rieng(anh, nhac_viec.tin_chua_xac_nhan(ngay, ds))
+    except Exception:
+        traceback.print_exc()
+
+
+def _xu_ly_xac_nhan_nhac_viec(event, text, la_sticker=False):
+    """Bạn đang được nhắc (NVĐD / chấm điểm) nhắn riêng cho bot -> ghi xác nhận, báo anh. True = đã xử lý."""
+    if getattr(event.source, "type", None) != "user":
+        return False
+    uid = getattr(event.source, "user_id", None)
+    if not uid:
+        return False
+    ngay = _ngay_hien_tai_str()
+    cho = nhac_viec.dang_cho(ngay, uid)
+    if not cho:
+        return False
+    xong = (not la_sticker) and nhac_viec.co_chu_xong(text)
+    gio = _now_vn_time_str()
+    da = []
+    for loai, ten in cho:
+        # NVĐD: trả lời chữ hoặc sticker đều tính; chấm điểm: phải có chữ "xong"
+        if loai == "nvdd" or (loai == "cham_diem" and xong):
+            nhac_viec.ghi_xac_nhan(ngay, loai, uid, gio)
+            da.append(nhac_viec.tin_da_xac_nhan(loai, ten, gio))
+    if not da:
+        return False
+    anh = lich_ban.get_quan_ly_uid()
+    _gui_line_json(event.reply_token, uid, [_tin_v2("Dạ em ghi nhận rồi ạ. Em cảm ơn ạ.")])
+    _nhan_rieng(anh, "\n".join(da))
+    return True
+
+
+@handler.add(MessageEvent, message=StickerMessageContent)
+def handle_sticker_message(event):
+    try:
+        _xu_ly_xac_nhan_nhac_viec(event, "", la_sticker=True)
+    except Exception:
+        traceback.print_exc()
+
+
 @handler.add(MessageEvent, message=TextMessageContent)
 def handle_text_message(event):
     text = (event.message.text or "").strip()
@@ -1815,6 +1941,12 @@ def handle_text_message(event):
             except Exception:
                 traceback.print_exc()
             return
+        # (04/12/2026) Bạn đang được nhắc NVĐD / chấm điểm nhắn riêng cho bot -> ghi xác nhận, báo anh
+        try:
+            if _xu_ly_xac_nhan_nhac_viec(event, text):
+                return
+        except Exception:
+            traceback.print_exc()
         # (04/12/2026) LỊCH BẬN HÀNG TUẦN — chỉ ở nhóm lich_ban.LICH_BAN_GROUP_ID (+ lệnh "DK QUẢN LÝ 227216")
         try:
             if _xu_ly_lich_ban(event, text, text_kd, source_type, target_id, messaging_api):
