@@ -92,6 +92,9 @@ MUC = {
     "muop": {"ten": "Mướp hương", "don_vi": "kg", "vai_tro": "thu_ngan", "truong": "rau_x2.2701122049400", "nguyen": True},
     "chanh": {"ten": "Chanh không hạt", "don_vi": "kg", "vai_tro": "thu_ngan", "truong": "rau_x2.1233020000236", "nguyen": True},
     "bixanh": {"ten": "Bí xanh", "don_vi": "kg", "vai_tro": "thu_ngan", "truong": "rau_x2.2701122050000", "nguyen": True},
+    # (04/12/2026) HOẠT NÁO 05–06/12: chỉ để ĐỌC BÁO CÁO của bạn hoạt náo ("hôm nay em hoạt náo được 35tr") —
+    #   không nằm trong mục tiêu thu ngân/fresh; mục tiêu 40tr/ngày + bảng ở hoat_nao.py
+    "hoatnao": {"ten": "Hoạt náo", "don_vi": "tr", "vai_tro": "hoat_nao", "truong": None},
 }
 
 
@@ -113,7 +116,7 @@ NHAN_NGAN = {"sk": "sữa khô", "celano": "Celano", "dm": "đông mát", "hmp":
              "bap": "bắp Mỹ", "bt": "bánh tươi 1+1",
              "rau": "rau lá", "tkdh": "tồn kho dài hạn", "thit": "thịt",
              "bido": "bí đỏ hồ lô", "dualeo": "dưa leo", "muop": "mướp hương", "chanh": "chanh không hạt",
-             "bixanh": "bí xanh"}
+             "bixanh": "bí xanh", "hoatnao": "hoạt náo"}
 
 MUC_TIEU_THANG = {
     "2026-11": {
@@ -601,6 +604,8 @@ _TU_KHOA = [
     ("rau", r"rau\s*la|(?<![a-z0-9])rau(?![a-z0-9])(?!\s*cau)"),
     ("bt", r"banh\s*tuoi|(?<![a-z0-9])bt(?![a-z0-9])|(?<![a-z0-9])m1t1(?![a-z0-9])"),
     ("bap", r"bap\s*my|(?<![a-z0-9])bap(?![a-z0-9])"),
+    # (04/12/2026) bạn hoạt náo báo tổng doanh thu: "hôm nay em hoạt náo được 35tr2"
+    ("hoatnao", r"(?<![a-z0-9])hoat\s*nao(?![a-z0-9])"),
     # (03/12/2026) 6 mã rau củ x2 (bắp Mỹ dùng chung mục "bap" ở trên)
     ("bido", r"(?<![a-z0-9])bi\s*do(?:\s*ho\s*lo)?(?:\s*trai)?(?![a-z0-9])"),
     ("bixanh", r"(?<![a-z0-9])bi\s*xanh(?![a-z0-9])"),
@@ -634,7 +639,7 @@ _DON_VI_HIEN = {"loc": "lốc", "vi": "vỉ", "hop": "hộp", "tuyp": "tuýp", "
                 "tui": "túi", "kg": "kg", "ky": "kg", "ki": "kg",
                 "cay": "cây", "thung": "thùng", "chai": "chai", "khay": "khay", "qua": "quả", "g": "g",
                 "goi": "gói", "suat": "suất", "trai": "trái"}
-_TU_BAO_CAO = re.compile(r"(?<!\w)(bán|ban|bc|báo cáo|bao cao|b/c)(?!\w)")
+_TU_BAO_CAO = re.compile(r"(?<!\w)(bán|ban|bc|báo cáo|bao cao|b/c|hoạt náo|hoat nao)(?!\w)")  # (04/12) + hoạt náo
 
 
 def _so_tron(s):
@@ -799,6 +804,13 @@ def loc_theo_phan_line(ngay_str, ten, items):
         for n in tb[vt]:
             if n["ten"] == ten:
                 giao |= set(n["mt"])
+    # (04/12/2026) ngày hoạt náo: bạn có tên ở mục HOẠT NÁO của bài phân line được báo "hoạt náo"
+    try:
+        import hoat_nao
+        if hoat_nao.co_hoat_nao(ngay_str) and ten in hoat_nao.ban_hoat_nao_tu_phan_line(pl):
+            giao.add("hoatnao")
+    except Exception:
+        pass
     if not giao:
         return {}, list(items), "khong_co_ten"
     ghi = {k: v for k, v in items.items() if k in giao}
@@ -826,7 +838,7 @@ def tra_loi_loc(ten, ngay_str, items_ghi, bo, ly_do, ghi=None, hom_nay=True):
 
 def tom_tat_bao_cao(ten, items, ghi=None):
     phan = []
-    for key in dict.fromkeys(MUC_THU_NGAN + MUC_FRESH):
+    for key in dict.fromkeys(MUC_THU_NGAN + MUC_FRESH + ["hoatnao"]):
         if key in items:
             ten_muc = NHAN_NGAN[key]
             v, dv = items[key], MUC[key]["don_vi"]

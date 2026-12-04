@@ -91,6 +91,7 @@ import mtkm_sieu_thi_phu  # (15/11/2026) MTKM nấm siêu thị phụ (14536 M�
 import ton_kho_dai_han  # (27/11/2026) Tồn kho dài hạn 20 mã — lệnh "TKDH"
 import lich_ban  # (04/12/2026) Lịch bận hàng tuần — chỉ chạy trong nhóm LICH_BAN_GROUP_ID
 import nhac_viec  # (04/12/2026) Nhắc NVĐD 18h/20h + chấm điểm sạch đẹp 19h (nhắn riêng 1-1)
+import hoat_nao  # (04/12/2026) Hoạt náo 05–06/12: bảng 17 mã mục tiêu/đã bán, giao thu ngân
 CHANNEL_ACCESS_TOKEN = os.environ.get("LINE_CHANNEL_ACCESS_TOKEN", "")
 CHANNEL_SECRET = os.environ.get("LINE_CHANNEL_SECRET", "")
 GROUP_ID = os.environ.get("GROUP_ID", "").strip()
@@ -167,6 +168,9 @@ DT_COMMAND_PATTERN = re.compile(
 )
 TKDH_COMMAND_PATTERN = re.compile(  # (27/11/2026)
     r"^\s*(tkdh|t[oồ]n\s*kho\s*d[aà]i\s*h[aạ]n)\s*$", re.IGNORECASE
+)
+HOAT_NAO_COMMAND_PATTERN = re.compile(  # (04/12/2026) "HOẠT NÁO" hoặc "HOẠT NÁO 06/12"
+    r"^\s*ho[aạ]t\s*n[aá]o\s*(?:(\d{1,2})\s*[/-]\s*(\d{1,2}))?\s*$", re.IGNORECASE
 )
 MTKM_COMMAND_PATTERN = re.compile(
     r"^\s*(mtkm|m[uụ]c\s*ti[eê]u\s*khuy[eế]n\s*m[aã]i)\s*$", re.IGNORECASE
@@ -711,6 +715,9 @@ def _tieu_de_phan_line(doan_text):
     # (04/12/2026) mục NVDD (nhân viên đại diện): "NVDD", "NVĐD ( chiều )", "Nhân viên đại diện"
     if re.match(r"(NV\s*DD|NHAN\s*VIEN\s*DAI\s*DIEN)\b", s):
         return ("nvdd", ca)
+    # (04/12/2026) mục HOẠT NÁO (05–06/12): "HOẠT NÁO" + tên 1 bạn cả ngày -> nhận mục tiêu doanh thu hoạt náo
+    if re.match(r"HOAT\s*NAO\b", s):
+        return ("hoat_nao", ca)
     return None
 TEN_TU_DONG_HOC = {"Mi": "Mi", "Quyên": "Quyên", "Sang": "Sang", "Thi": "Thi", "Ánh": "Ánh", "Linh": "Linh",
                    "Tiền": "Tiền", "Son": "Son"}
@@ -775,6 +782,13 @@ def _parse_phan_line(text, mentionees):
     # (04/12/2026) NVĐD: {"sang"/"chieu"/"ca_ngay": [{"uid":..., "ten":...}]} — key riêng, không đụng chia mục tiêu
     data["nvdd"] = {"sang": [], "chieu": [], "ca_ngay": []}
     nvdd_ca = None  # khác None = đang ở trong mục NVDD
+    # (04/12/2026) HOẠT NÁO: [{"uid":..., "ten":...}] — key riêng, không tính vào thu ngân/fresh/fmcg
+    data["hoat_nao"] = []
+    trong_hoat_nao = False
+
+    def _them_hoat_nao(uid, ten):
+        if not any((x["uid"] and x["uid"] == uid) or (x["ten"] and x["ten"] == ten) for x in data["hoat_nao"]):
+            data["hoat_nao"].append({"uid": uid, "ten": ten})
 
     def _them_nvdd(uid, ten):
         ds = data["nvdd"][nvdd_ca]
@@ -812,6 +826,26 @@ def _parse_phan_line(text, mentionees):
         doan_truoc_tag = line[: tag_trong_dong[0][0] - line_start] if tag_trong_dong else line
         tieu_de = _tieu_de_phan_line(doan_truoc_tag)
         is_header = tieu_de is not None
+        if tieu_de and tieu_de[0] == "hoat_nao":
+            trong_hoat_nao = True
+            nvdd_ca = None
+            current_target_users = []
+            for _ix, m_uid in tag_trong_dong:
+                _them_hoat_nao(m_uid, storage.get_ten_ngan_tu_user_id(m_uid))
+            if not tag_trong_dong:  # "HOẠT NÁO: Mi" gõ tên cùng dòng tiêu đề
+                _con = re.sub(r"\([^)]*\)", " ", re.sub(r"(?i)^\W*ho[aạ]t\s*n[aá]o", "", line.strip()))
+                for ten in muc_tieu_ngay.nhan_nhieu_ten(_con.strip(" :;-–\t")):
+                    _them_hoat_nao(storage.get_user_id_da_dang_ky(ten), ten)
+            continue
+        if tieu_de:
+            trong_hoat_nao = False
+        if trong_hoat_nao:
+            for _ix, m_uid in tag_trong_dong:
+                _them_hoat_nao(m_uid, storage.get_ten_ngan_tu_user_id(m_uid))
+            if not tag_trong_dong:
+                for ten in muc_tieu_ngay.nhan_nhieu_ten(line.strip()):
+                    _them_hoat_nao(storage.get_user_id_da_dang_ky(ten), ten)
+            continue
         if tieu_de and tieu_de[0] == "nvdd":
             nvdd_ca = tieu_de[1] or "ca_ngay"
             current_target_users = []
@@ -1932,6 +1966,12 @@ def handle_text_message(event):
                         cac_the = muc_tieu_flex.build_cac_the_muc_tieu(ngay_str, ch, tb)
                 except Exception:
                     traceback.print_exc()
+                try:  # (04/12/2026) ngày hoạt náo: thêm thẻ HOẠT NÁO (17 mã, giao thu ngân)
+                    the_hn = hoat_nao.the_ngay(ngay_str)
+                    if cac_the and the_hn:
+                        cac_the = list(cac_the) + [the_hn]
+                except Exception:
+                    traceback.print_exc()
                 if cac_the:
                     send_card_with_ack(messaging_api, event.reply_token, target_id, [
                         FlexMessage(alt_text=alt, contents=FlexContainer.from_dict(b)) for alt, b in cac_the])
@@ -2090,6 +2130,13 @@ def handle_text_message(event):
                            FlexMessage(alt_text=alt + " · từng bạn", contents=FlexContainer.from_dict(the_sau))]
                 else:
                     tin = FlexMessage(alt_text=alt, contents=FlexContainer.from_dict(bubble))
+                try:  # (04/12/2026) ngày hoạt náo: kèm thẻ HOẠT NÁO số cuối ngày
+                    the_hn = hoat_nao.the_ngay(ngay_chot)
+                    if the_hn:
+                        tin = (tin if isinstance(tin, list) else [tin]) + [
+                            FlexMessage(alt_text=the_hn[0], contents=FlexContainer.from_dict(the_hn[1]))]
+                except Exception:
+                    traceback.print_exc()
                 send_card_with_ack(messaging_api, event.reply_token, target_id, tin)
             except Exception as e:
                 traceback.print_exc()
@@ -2272,6 +2319,28 @@ def handle_text_message(event):
                 traceback.print_exc()
                 try:
                     notify_text(messaging_api, event.reply_token, target_id, f"Có lỗi khi tạo MTKM {ma_phu}: {e}")
+                except Exception:
+                    traceback.print_exc()
+            return
+        # (04/12/2026) Lệnh HOẠT NÁO [dd/mm] — bảng 17 mã hoạt náo 05–06/12 (mục tiêu / đã bán)
+        _m_hn = HOAT_NAO_COMMAND_PATTERN.match(text)
+        if _m_hn:
+            try:
+                ngay_hn = _ngay_hien_tai_str()
+                if _m_hn.group(1):
+                    ngay_hn = f"{_now_vn_datetime().year}-{int(_m_hn.group(2)):02d}-{int(_m_hn.group(1)):02d}"
+                if not hoat_nao.co_hoat_nao(ngay_hn):
+                    notify_text(messaging_api, event.reply_token, target_id,
+                                f"Ngày {ngay_hn[8:10]}/{ngay_hn[5:7]} không có hoạt náo anh ạ (hoạt náo chạy 05–06/12).")
+                    return
+                _nap_drive_truoc_khi_tra_bang()
+                alt_hn, the_hn = hoat_nao.the_ngay(ngay_hn)
+                send_card_with_ack(messaging_api, event.reply_token, target_id,
+                                   FlexMessage(alt_text=alt_hn, contents=FlexContainer.from_dict(the_hn)))
+            except Exception as e:
+                traceback.print_exc()
+                try:
+                    notify_text(messaging_api, event.reply_token, target_id, f"Có lỗi khi tạo bảng hoạt náo: {e}")
                 except Exception:
                     traceback.print_exc()
             return
@@ -2711,7 +2780,13 @@ def _xu_ly_lenh_menu(lenh, event, messaging_api, api_client, source_type, target
         if not cac_the:
             notify_text(messaging_api, event.reply_token, target_id, loi)
             return
-        # (03/12/2026) 2 thẻ riêng thu ngân / fresh
+        # (03/12/2026) 2 thẻ riêng thu ngân / fresh; (04/12/2026) ngày hoạt náo thêm thẻ HOẠT NÁO
+        try:
+            the_hn = hoat_nao.the_ngay(hom_nay)
+            if the_hn:
+                cac_the = list(cac_the) + [the_hn]
+        except Exception:
+            traceback.print_exc()
         _gui_bang(messaging_api, event.reply_token, target_id,
                   [FlexMessage(alt_text=a, contents=FlexContainer.from_dict(b)) for a, b in cac_the], chi_bang)
         return

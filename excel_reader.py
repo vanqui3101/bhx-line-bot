@@ -24,6 +24,7 @@ import unicodedata
 from datetime import datetime
 
 import ton_kho_dai_han  # (27/11/2026) 20 mã tồn kho dài hạn: đếm số bán theo model
+import hoat_nao  # (04/12/2026) hoạt náo 05–06/12: đếm số bán 17 mã
 
 # ---------------------------------------------------------------------------
 # LOẠI 1: FILE DOANH THU THEO SIÊU THỊ (giữ nguyên như code cũ)
@@ -357,6 +358,8 @@ def _empty_day_acc():
         "banh_tuoi_goi": 0.0,
         "rau_la_goi": 0.0,
         "rau_x2": {ma: 0.0 for ma in RAU_X2_MA},
+        "hoat_nao": {},  # (04/12/2026) hoạt náo 05–06/12: số bán trả tiền theo mã (hoat_nao.py)
+        "hoat_nao_tien_ma": {},  # (04/12/2026) doanh thu (chưa VAT) từng mã hoạt náo
         "tkdh_ban": {},
     }
 
@@ -432,6 +435,8 @@ def _finish_day_payload(ngay_str, acc):
         "rau_la_goi": acc["rau_la_goi"],
         # (03/12/2026) 6 mã rau củ x2 — số bán (trái / kg) theo mã sản phẩm
         "rau_x2": {ma: round(v, 3) for ma, v in acc["rau_x2"].items()},
+        # (04/12/2026) hoạt náo 05–06/12 — 17 mã, số lượng trả tiền (đã quy combo/thùng/lốc ra từng cái)
+        **dict(zip(("hoat_nao", "hoat_nao_tien"), hoat_nao.chot_ngay(acc["hoat_nao"], acc["hoat_nao_tien_ma"]))),
         # (27/11/2026) Tồn kho dài hạn — số bán theo từng model (đơn vị lẻ)
         "tkdh_ban": acc["tkdh_ban"],
         # (29/11/2026) tổng đơn vị bán của các mã TKDH còn phải xả (bỏ mã đã xả xong, VD Coke) — mục tiêu T12
@@ -590,6 +595,12 @@ def read_category_rows_by_date(input_path):
         # ---- (29/11/2026) TÁO NAM PHI HỘP 500GR -> số hộp trả tiền ----
         if not la_tang and TAO_NAM_PHI_500_RE.search(unicodedata.normalize("NFC", ten_sp_upper)):
             acc["tao_nam_phi_hop"] += sl_thuc_xuat
+        # ---- (04/12/2026) HOẠT NÁO 05–06/12: 17 mã, đếm theo tên, chỉ hàng trả tiền ----
+        if not la_tang:
+            k_hn, sl_hn = hoat_nao.dem(ten_sp_upper, cell("don_vi"), sl_thuc_xuat)
+            if k_hn:
+                acc["hoat_nao"][k_hn] = acc["hoat_nao"].get(k_hn, 0.0) + sl_hn
+                acc["hoat_nao_tien_ma"][k_hn] = acc["hoat_nao_tien_ma"].get(k_hn, 0.0) + thanh_tien
         # ---- (03/12/2026) 6 MÃ RAU CỦ x2 -> số bán theo mã sản phẩm ----
         if not la_tang and i_ma_sp is not None and i_ma_sp < len(row):
             ma_x2 = str(row[i_ma_sp] or "").strip()
