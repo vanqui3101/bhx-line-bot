@@ -356,13 +356,21 @@ def _ghep(toks):
             nhom.append([])
     da_dung = [False] * len(nhom)
     gan = []
+    lay_sau = None  # (vị trí trong gan, số ngày) của loại trước vừa lấy các ngày ĐỨNG SAU nó
     for i, lo in enumerate(loai):
         if nhom[i] and not da_dung[i]:
             gan += [(t, lo) for t in nhom[i]]
             da_dung[i] = True
+            lay_sau = None
         elif nhom[i + 1] and not da_dung[i + 1]:
+            lay_sau = (len(gan), len(nhom[i + 1]))
             gan += [(t, lo) for t in nhom[i + 1]]
             da_dung[i + 1] = True
+        elif lay_sau and lay_sau[1] >= 2:
+            # "off ngày 8 9 làm chiều": loại trước lấy 8, 9 -> nhường ngày cuối (9) cho "chiều"
+            t_cuoi, _ = gan[lay_sau[0] + lay_sau[1] - 1]
+            gan[lay_sau[0] + lay_sau[1] - 1] = (t_cuoi, lo)
+            lay_sau = None
         else:
             chu = "off" if lo == "off" else ("sáng" if lo == "sang" else "chiều")
             return [], f"chữ \"{chu}\" chưa rõ ngày nào"
