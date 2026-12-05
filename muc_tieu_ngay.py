@@ -86,7 +86,8 @@ MUC = {
     # (30/11/2026) thi đua thịt T12 (heo + gà + bò, địa phương + nhập khẩu) tính KG; mục tiêu kg chẵn
     "thit": {"ten": "Thịt", "don_vi": "kg", "vai_tro": "fresh", "truong": "thit_kg", "nguyen": True},
     # (03/12/2026) Đặt hàng gấp 2 sức bán — 6 mã rau củ, đếm đúng MÃ SẢN PHẨM trong file của miền (POS 76, không tính tặng)
-    "bido": {"ten": "Bí đỏ hồ lô", "don_vi": "trái", "vai_tro": "thu_ngan", "truong": "rau_x2.1233020000251",
+    # (06/12/2026) anh Quí: bí đỏ hồ lô chạy KG, không phải trái -> đếm mã 2701122051100 "BÍ ĐỎ HỒ LÔ" (Kg)
+    "bido": {"ten": "Bí đỏ hồ lô", "don_vi": "kg", "vai_tro": "thu_ngan", "truong": "rau_x2.2701122051100",
              "nguyen": True},
     "dualeo": {"ten": "Dưa leo", "don_vi": "kg", "vai_tro": "thu_ngan", "truong": "rau_x2.2701122050100", "nguyen": True},
     "muop": {"ten": "Mướp hương", "don_vi": "kg", "vai_tro": "thu_ngan", "truong": "rau_x2.2701122049400", "nguyen": True},
@@ -226,7 +227,9 @@ MUC_TIEU_THANG = {
         **{k: {"chi_trong_giai_doan": True, "san_ngay": math.ceil(dat * he_so - 1e-9),
                "giai_doan": [{"tu": tu, "den": den, "muc_tieu": math.ceil(dat * he_so - 1e-9) * so_ngay}]}
            for k, dat, he_so, tu, den, so_ngay in (
-               ("bido", 6, 3, "2026-12-05", "2026-12-08", 4),       # chu kỳ 1 · bí đỏ hồ lô TRÁI x3 = 18 trái/ngày
+               # (06/12/2026) anh Quí đổi bí đỏ hồ lô sang KG: 6 kg/ngày (Đặt/ngày 6, từ 5 trở lên không x3),
+               #   chạy 06–08/12 (05/12 đã đo nhầm mã trái nên bỏ, không dồn thiếu)
+               ("bido", 6, 1, "2026-12-06", "2026-12-08", 3),       # chu kỳ 1 · bí đỏ hồ lô KG = 6 kg/ngày
                ("dualeo", 4.6, 1, "2026-12-09", "2026-12-11", 3),   # chu kỳ 1 · dưa leo -> 5 kg/ngày
                ("muop", 2.8, 3, "2026-12-12", "2026-12-15", 4),     # chu kỳ 2 · mướp hương 3kg x3 -> 9 kg/ngày
                ("chanh", 0.9, 3, "2026-12-16", "2026-12-18", 3),    # chu kỳ 2 · chanh không hạt 1kg x3 -> 3 kg/ngày

@@ -137,7 +137,7 @@ def _bang_muc_tieu_vai_tro(ch, ds_muc, nguoi, vai_tro):
 # THẺ 1: MỤC TIÊU NGÀY TỪNG BẠN
 # ---------------------------------------------------------------------------
 _RAU_X2_GHI = {  # (03/12/2026) ghi rõ đúng mã được tính để các bạn không báo nhầm
-    "bido": "Bí đỏ hồ lô: CHỈ tính bí đỏ hồ lô TRÁI · KHÔNG tính bí đỏ hồ lô cân kg",
+    "bido": "Bí đỏ hồ lô: CHỈ tính bí đỏ hồ lô CÂN KG · KHÔNG tính bí đỏ hồ lô trái",
     "dualeo": "Dưa leo: CHỈ tính dưa leo cân kg · KHÔNG tính dưa leo baby vỉ 500g",
     "muop": "Mướp hương: tính theo kg",
     "chanh": "Chanh không hạt: CHỈ tính chanh không hạt cân kg · KHÔNG tính túi 300g",
