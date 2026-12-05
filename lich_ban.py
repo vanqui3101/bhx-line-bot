@@ -294,7 +294,7 @@ _RE_TOKEN = re.compile(
     r"|(?P<tviet>\bt(?P<tso>[2-7])\b)"
     r"|(?P<cn>\bcn\b|\bchu\s*nhat\b)"
     r"|(?P<so>(?<![\d/.,])\b(?P<n>\d{1,2})\b(?!\s*(?:h\b|h\d|g\b|gio|k\b|tr|:|\.\d|,\d|%|lốc|loc|vi\b|kg)))"
-    r"|(?P<off>\boff?\b|\bnghi\b)"
+    r"|(?P<off>\bof+\b|\bnghi\b)"
     r"|(?P<sang>\bsang\b)"
     r"|(?P<chieu>\bchieu\b)"
 )
@@ -487,9 +487,16 @@ def tin_xac_nhan(ten, muc):
         f"✅ Đã ghi nhận {ten}: {tom_tat_muc(muc)}"
 
 
-def tin_khong_hieu_nhom(ten):
+def tin_khong_hieu_nhom(ten, loi=None, tuan_bd=None):
+    _, x = danh_xung(ten) if ten else ("", "anh/chị")
+    goi_dau = f"{goi(ten)} ơi, " if ten else ""
+    if loi and "không thuộc tuần" in loi and tuan_bd:
+        # (05/12/2026) báo rõ lý do: xin ngày của tuần khác -> chỉ ghi tuần này, tuần sau đăng ký lại
+        ds = ngay_trong_tuan(tuan_bd)
+        return (f"{goi_dau}đợt này em chỉ ghi lịch bận tuần {ngay_ngan(ds[0])} – {ngay_ngan(ds[-1])} thôi ạ "
+                f"({loi}). Ngày của tuần sau {x} nhắn vào đợt thứ 7 tuần sau giúp em nha. "
+                f"Em đã báo anh Quí biết rồi ạ.")
     if ten:
-        _, x = danh_xung(ten)
         dau = f"{goi(ten)} ơi, em chưa hiểu lịch bận này, {x} nhắn lại giúp em theo mẫu nha:\n"
     else:
         dau = "Em chưa hiểu lịch bận này, anh/chị nhắn lại giúp em theo mẫu nha:\n"

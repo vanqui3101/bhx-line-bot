@@ -1768,7 +1768,7 @@ def _xu_ly_lich_ban(event, text, text_kd, source_type, target_id, messaging_api)
     # tt == "mo": trong giờ ghi lịch
     if kq["loi"] or not ten:
         loi = kq["loi"] or "không biết tài khoản này là bạn nào (tin không ghi tên ở đầu)"
-        _gui_line_json(rt, target_id, [_tin_v2(lich_ban.tin_khong_hieu_nhom(ten))])
+        _gui_line_json(rt, target_id, [_tin_v2(lich_ban.tin_khong_hieu_nhom(ten, kq["loi"], dot["tuan_bd"]))])
         if qly:
             _gui_line_json(None, qly, [_tin_v2(lich_ban.tin_khong_hieu_quan_ly(ten, gio, text, loi))])
         else:
