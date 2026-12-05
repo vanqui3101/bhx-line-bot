@@ -146,7 +146,19 @@ SNACK_M5T5_THEO_NGAY = {"2026-11-29": {
     "2412000790", "2412000791", "2304001830",   # Oishi 65g: đậu xanh nước dừa, tôm xốt tương mật ong, vị tôm cay nồng
     "1811000823", "1607002744", "2609003608",   # Oishi nhân 75g: đậu phộng hải sản siêu cay, vị dừa, cốt dừa cà phê cộng
     "1607002743",                               # Oishi nhân socola
-}}
+},
+    # (06/12/2026) Snack CN 06/12: Oishi đồng giá 12k mua 5 tặng 5 (ảnh "Chủ nhật 06/12" trong data của Quí).
+    #   Danh sách 20 dòng (cua xốt chua ngọt ghi 2 lần); 8363 có 13 mã gói lớn. Chưa có mã: tôm cay đặc biệt 68g,
+    #   cà chua 68g, khoai tây tự nhiên tảo biển / kem cheese mật ong 63g, bắp socola 68g, bắp 4 lớp sriracha 68g.
+    #   KHÔNG tính gói nhỏ 32–35g (không thuộc nhóm 12k) và Oishi nhân socola hazelnut (không có trong danh sách).
+    "2026-12-06": {
+        "2304001830", "2412000791", "2412000790",   # 65g: vị tôm cay nồng, tôm xốt tương mật ong, đậu xanh nước dừa
+        "2611005207", "2611005208", "2611005882",   # 68g: phồng mực, phomat miếng, hành
+        "2611005881", "2611005205", "2611005880",   # 68g: cua xốt chua ngọt, bí đỏ vị bò nướng, bắp ngọt
+        "1607002744", "1607002743", "1811000823",   # nhân 75g: vị dừa, socola, đậu phộng hải sản siêu cay
+        "2609003608",                               # nhân cốt dừa cà phê cộng 75g
+    },
+}
 
 # (21/11/2026) CTKM bánh kẹo MUA 2 TẶNG 1 (file "CTKM MUA 2 TẶNG 1 _ BÁNH KẸO _ 19.11 - 30.11") — Model -> ngày kết thúc.
 # Chỉ các mã áp dụng Miền Tây (bỏ Lotte Chocolat chỉ Miền Trung/Bắc, bỏ Poca đã hết 15/11). Đếm gói khách trả tiền.

@@ -154,6 +154,11 @@ MUC_TIEU_THANG = {
             {"key": "bt", "ten": "Bánh tươi 1+1 (gói)", "truong": "banh_tuoi_goi", "don_vi": "goi", "muc_tieu": 0,
              "cho": "thu_ngan", "chi_trong_giai_doan": True,
              "giai_doan": [{"tu": "2026-12-01", "den": "2026-12-01", "muc_tieu": 100, "nhan": "Tri ân bánh tươi T3 01/12 · 100 suất"}]},
+            # (06/12/2026) Snack CN 06/12 Oishi 12k M5T5: 90% tồn 369 gói -> 166 gói trả tiền
+            {"key": "snack", "ten": "Snack M5T5 (gói)", "truong": "snack_m5t5_goi", "don_vi": "goi", "muc_tieu": 0,
+             "cho": "thu_ngan", "chi_trong_giai_doan": True,
+             "giai_doan": [{"tu": "2026-12-06", "den": "2026-12-06", "muc_tieu": _T12["snack"]["giai_doan"][0]["muc_tieu"],
+                            "nhan": "Snack Oishi CN 06/12 · 90% tồn 369 gói"}]},
         ],
     },
 }
