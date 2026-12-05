@@ -90,7 +90,7 @@ import menu_bot
 import mtkm_sieu_thi_phu  # (15/11/2026) MTKM nấm siêu thị phụ (14536 Mỹ Xuyên), tách riêng 8363
 import ton_kho_dai_han  # (27/11/2026) Tồn kho dài hạn 20 mã — lệnh "TKDH"
 import lich_ban  # (04/12/2026) Lịch bận hàng tuần — chỉ chạy trong nhóm LICH_BAN_GROUP_ID
-import nhac_viec  # (04/12/2026) Nhắc NVĐD 18h/20h + chấm điểm sạch đẹp 19h (nhắn riêng 1-1)
+import nhac_viec  # (04/12/2026) Nhắc NVĐD 18h/19h30 + chấm điểm sạch đẹp 16h/19h (nhắn riêng 1-1)
 import hoat_nao  # (04/12/2026) Hoạt náo 05–06/12: bảng 17 mã mục tiêu/đã bán, giao thu ngân
 CHANNEL_ACCESS_TOKEN = os.environ.get("LINE_CHANNEL_ACCESS_TOKEN", "")
 CHANNEL_SECRET = os.environ.get("LINE_CHANNEL_SECRET", "")
@@ -1165,10 +1165,12 @@ if BAT_NHAC_TU_DONG:
 scheduler.add_job(lambda: _lich_ban_kiem_tra(),
                    CronTrigger(minute="*/5", timezone=_TZ_VN_SCHEDULER),
                    misfire_grace_time=240, coalesce=True, max_instances=1)
-# (04/12/2026) NHẮC VIỆC NHẮN RIÊNG: 18h/20h NVĐD, 19h chấm điểm sạch đẹp, 21h báo anh ai chưa xác nhận
-for _gio_nv, _viec_nv in ((18, "nvdd_1"), (19, "cham_diem"), (20, "nvdd_2"), (21, "bao_21h")):
+# (04/12/2026) NHẮC VIỆC NHẮN RIÊNG — (05/12 đổi giờ) 16h nhắc Thi chấm điểm, 18h NVĐD, 19h chấm điểm
+# (anh + Thi lần 2), 19h30 NVĐD lần 2, 21h báo anh ai chưa xác nhận
+for _gio_nv, _phut_nv, _viec_nv in ((16, 0, "cham_diem_thi"), (18, 0, "nvdd_1"), (19, 0, "cham_diem"),
+                                    (19, 30, "nvdd_2"), (21, 0, "bao_21h")):
     scheduler.add_job((lambda v: (lambda: _nhac_viec_chay(v)))(_viec_nv),
-                       CronTrigger(hour=_gio_nv, minute=0, timezone=_TZ_VN_SCHEDULER),
+                       CronTrigger(hour=_gio_nv, minute=_phut_nv, timezone=_TZ_VN_SCHEDULER),
                        misfire_grace_time=900, coalesce=True, max_instances=1)
 # TỰ ĐỘNG KIỂM TRA GOOGLE DRIVE (MỚI 16/09/2026) — mỗi 4 tiếng 1 lần
 # (2h/6h/10h/14h/18h/22h giờ VN), tự tắt nếu chưa cấu hình GOOGLE_DRIVE_FOLDER_ID.
@@ -1824,10 +1826,14 @@ def _nhac_viec_chay(viec):
                                      f"— có thể bạn chưa kết bạn với bot. Anh nhắc giúp em nha.")
             else:
                 _nhan_rieng(anh, nhac_viec.tin_nvdd_anh(ngay, lan, nhac_viec.ly_do_nhac_anh(pl)))
-        elif viec == "cham_diem":
-            _nhan_rieng(anh, nhac_viec.tin_cham_diem_anh(ngay))
+        elif viec in ("cham_diem", "cham_diem_thi"):
+            # 16h: chỉ nhắc Thi; 19h: nhắc anh + Thi lần 2 (Thi đã nhắn "xong" thì thôi không nhắc lại)
+            if viec == "cham_diem":
+                _nhan_rieng(anh, nhac_viec.tin_cham_diem_anh(ngay))
             uid_thi = storage.get_user_id_da_dang_ky(nhac_viec.TEN_CHAM_DIEM)
-            if uid_thi and _nhan_rieng(uid_thi, nhac_viec.tin_cham_diem_thi()):
+            if uid_thi and nhac_viec.da_xac_nhan(ngay, "cham_diem", uid_thi):
+                print("[NHAC-VIEC] Thi da xac nhan cham diem -> khong nhac lai")
+            elif uid_thi and _nhan_rieng(uid_thi, nhac_viec.tin_cham_diem_thi()):
                 nhac_viec.cho_xac_nhan(ngay, "cham_diem", uid_thi, nhac_viec.TEN_CHAM_DIEM)
             else:
                 _nhan_rieng(anh, f"⚠️ Em không nhắn riêng được cho {nhac_viec.TEN_CHAM_DIEM} để nhắc chấm điểm "

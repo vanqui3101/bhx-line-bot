@@ -34,6 +34,25 @@ GIO_CHOT = (20, 30)        # 20h30 cùng ngày
 THU_THONG_BAO = 5          # thứ 7 (thứ 2 = 0)
 
 TEN_NHAN_VIEN = ["Mi", "Quyên", "Sang", "Thi", "Ánh", "Linh", "Tiền", "Son"]
+# (05/12/2026) Giới tính để bot gọi đúng anh/chị (anh Quí chốt)
+GIOI_TINH = {"Thi": "nu", "Quyên": "nu", "Ánh": "nu", "Mi": "nu", "Tiền": "nu",
+             "Sang": "nam", "Linh": "nam", "Son": "nam"}
+
+
+def danh_xung(ten):
+    """-> (viết hoa, viết thường): ("Chị", "chị") / ("Anh", "anh"); không rõ -> ("Bạn", "bạn")."""
+    g = GIOI_TINH.get(ten)
+    if g == "nu":
+        return "Chị", "chị"
+    if g == "nam":
+        return "Anh", "anh"
+    return "Bạn", "bạn"
+
+
+def goi(ten):
+    """"Chị Mi" / "Anh Sang" (không rõ giới tính thì chỉ tên)."""
+    X, _ = danh_xung(ten)
+    return f"{X} {ten}" if ten in GIOI_TINH else (ten or "")
 TEN_THU = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"]
 NHAN_LOAI = {"off": "off", "sang": "chỉ làm sáng", "chieu": "chỉ làm chiều"}
 
@@ -463,12 +482,18 @@ def tin_thong_bao(tuan_bd, chot_luc, mo_luc):
 
 
 def tin_xac_nhan(ten, muc):
-    return f"✅ Đã ghi nhận {ten}: {tom_tat_muc(muc)}"
+    _, x = danh_xung(ten)
+    return f"✅ Đã ghi nhận lịch của {x} {ten}: {tom_tat_muc(muc)}" if ten in GIOI_TINH else \
+        f"✅ Đã ghi nhận {ten}: {tom_tat_muc(muc)}"
 
 
 def tin_khong_hieu_nhom(ten):
-    goi = f"{ten} ơi, " if ten else ""
-    return (f"{goi}em chưa hiểu lịch bận này, bạn nhắn lại giúp em theo mẫu nha:\n"
+    if ten:
+        _, x = danh_xung(ten)
+        dau = f"{goi(ten)} ơi, em chưa hiểu lịch bận này, {x} nhắn lại giúp em theo mẫu nha:\n"
+    else:
+        dau = "Em chưa hiểu lịch bận này, anh/chị nhắn lại giúp em theo mẫu nha:\n"
+    return (f"{dau}"
             f"Tên + ngày + off / làm sáng / làm chiều\nVD: Sang 11 xin làm sáng, 12 off, 13 làm chiều")
 
 
@@ -534,7 +559,7 @@ def tin_tong_hop(tuan_bd, tieu_de="TỔNG HỢP LỊCH BẬN", chot=True):
 
 
 def tin_tre_nhom(ten):
-    return f"{ten} ơi, đã quá giờ chốt lịch bận (20h30) nên em chưa ghi, em báo anh Quí duyệt nha."
+    return f"{goi(ten)} ơi, đã quá giờ chốt lịch bận (20h30) nên em chưa ghi, em báo anh Quí duyệt nha."
 
 
 def tin_tre_quan_ly(ten, gio, muc):
