@@ -208,7 +208,9 @@ MUC_TIEU_THANG = {
         "nam": {"muc_tieu": 0},
         # (30/11/2026 21h31) anh Quí: TẠM TẮT C2 tháng 12 (tập trung tồn kho dài hạn) — cần thì bỏ "ngung_tu" là chạy lại
         "c2": {"muc_tieu": 0, "ngung_tu": "2026-12-01"},
-        "ng888": {"muc_tieu": 0},
+        # (06/12/2026 21h54) anh Quí: từ 07/12 888 CỐ ĐỊNH 10 túi/ngày (không dồn) — trước 07/12 giữ cách tính cũ
+        "ng888": {"muc_tieu": 0, "mt_ngay_co_dinh": 10,
+                  "giai_doan": [{"tu": "2026-12-07", "den": "2026-12-31", "muc_tieu": 10 * 25}]},
         # Tồn kho dài hạn: phải xả HẾT trong T12 — tổng đơn vị còn phải xả lúc hết 30/11, chia đều ngày còn lại (dồn)
         # (06/12/2026 21h) anh Quí: BỎ tồn kho dài hạn từ 07/12 (thay bằng miến tươi)
         "tkdh": {"muc_tieu": 0, "ngung_tu": "2026-12-07"},

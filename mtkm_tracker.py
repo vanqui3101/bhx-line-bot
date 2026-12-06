@@ -141,7 +141,10 @@ MUC_TIEU_THANG = {
             {"key": "c2", "ten": "C2 (lốc)", "truong": "c2_loc", "don_vi": "loc",
              "muc_tieu": _T12["c2"]["muc_tieu"], "cho": "thu_ngan", "ngung_tu": "2026-12-01"},  # (30/11) tạm tắt
             {"key": "ng888", "ten": "888 (túi)", "truong": "nuoc_giat_888.sl", "don_vi": "tui",
-             "muc_tieu": _T12["ng888"]["muc_tieu"], "cho": "thu_ngan"},
+             "muc_tieu": _T12["ng888"]["muc_tieu"], "cho": "thu_ngan",
+             # (06/12/2026) từ 07/12 cố định 10 túi/ngày
+             "mt_ngay_co_dinh": 10,
+             "giai_doan": [{"tu": "2026-12-07", "den": "2026-12-31", "muc_tieu": 250, "nhan": "Từ 07/12 · cố định 10 túi/ngày"}]},
             {"key": "trung", "ten": "Trứng (vỉ)", "truong": "trung_vi", "don_vi": "vi", "muc_tieu": 0,
              "cho": "fresh", "chi_trong_giai_doan": True,  # (30/11) gom hết cho Fresh
              "giai_doan": [{"tu": "2026-12-01", "den": "2026-12-14", "muc_tieu": _T12["trung"]["giai_doan"][0]["muc_tieu"],
