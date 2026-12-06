@@ -143,6 +143,7 @@ _RAU_X2_GHI = {  # (03/12/2026) ghi rõ đúng mã được tính để các b�
     "chanh": "Chanh không hạt: CHỈ tính chanh không hạt cân kg · KHÔNG tính túi 300g",
     "bap": "Bắp Mỹ: tính theo trái (combo 3 trái tính 3)",
     "bixanh": "Bí xanh: tính theo kg",
+    "dualuoi": "Dưa lưới: CHỈ tính dưa lưới tròn ruột cam cân kg · KHÔNG tính dưa lưới Hoàng Kim",
 }
 
 
@@ -171,7 +172,7 @@ def build_the_muc_tieu(ngay_str, ch, tb, chi_vai_tro=None, them_dong=None):
         if ghi_x2:
             body.append({"type": "box", "layout": "vertical", "paddingAll": "8px", "paddingStart": "12px",
                          "backgroundColor": "#FFF4E5", "contents": [
-                             _t("🥬 Rau củ đặt gấp 2 sức bán – chỉ tính đúng mã:", "xs", RED, True)]
+                             _t("🥬 Rau củ trái cây – chỉ tính đúng mã:", "xs", RED, True)]
                          + [_t("· " + x, "xxs", GRAY) for x in ghi_x2]})
         if "rau" in ds_muc:
             # (23/11/2026) anh Quí: ghi rõ để các bạn không hiểu lầm loại rau được tính

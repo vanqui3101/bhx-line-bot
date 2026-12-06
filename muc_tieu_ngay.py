@@ -48,7 +48,8 @@ TEN_NHAN_VIEN = ["Mi", "Quyên", "Sang", "Thi", "Ánh", "Linh", "Tiền", "Son"]
 # (29/11/2026) T12: + Tồn kho dài hạn (đếm từng đơn vị sp, giao thu ngân)
 # (03/12/2026) T12: + 6 mã rau củ "đặt hàng gấp 2 sức bán" (miền anh Hoàng) theo lịch 05–25/12 — anh Quí chốt giao THU NGÂN
 # (06/12/2026) T12: từ 07/12 bỏ tồn kho dài hạn, thêm MIẾN TƯƠI 20 gói/ngày (tính riêng với nấm) — giao thu ngân
-MUC_THU_NGAN = ["sk", "dm", "snack", "bt", "banh", "trung", "bido", "dualeo", "muop", "chanh", "bap", "bixanh",
+# (06/12/2026 21h28) + dưa lưới tròn ruột cam 20 kg/ngày 07–08/12 (thu ngân)
+MUC_THU_NGAN = ["sk", "dm", "snack", "bt", "banh", "trung", "bido", "dualuoi", "dualeo", "muop", "chanh", "bap", "bixanh",
                 "tao", "nam", "mien", "celano", "c2", "ng888", "tkdh", "kdr"]
 # (23/11/2026) Fresh từ 24/11 chỉ bán RAU LÁ gói 500g/300g (min 40 gói/ngày); cá/trứng/heo đã ngưng
 # (30/11/2026) T12: + Thịt (kg, cả ngành thịt) thi đua sản lượng — giao Fresh
@@ -96,6 +97,9 @@ MUC = {
     "muop": {"ten": "Mướp hương", "don_vi": "kg", "vai_tro": "thu_ngan", "truong": "rau_x2.2701122049400", "nguyen": True},
     "chanh": {"ten": "Chanh không hạt", "don_vi": "kg", "vai_tro": "thu_ngan", "truong": "rau_x2.1233020000236", "nguyen": True},
     "bixanh": {"ten": "Bí xanh", "don_vi": "kg", "vai_tro": "thu_ngan", "truong": "rau_x2.2701122050000", "nguyen": True},
+    # (06/12/2026) dưa lưới TRÒN RUỘT CAM cân kg (mã 9932855000009) — không tính dưa lưới Hoàng Kim
+    "dualuoi": {"ten": "Dưa lưới ruột cam", "don_vi": "kg", "vai_tro": "thu_ngan", "truong": "rau_x2.9932855000009",
+                "nguyen": True},
     # (04/12/2026) HOẠT NÁO 05–06/12: chỉ để ĐỌC BÁO CÁO của bạn hoạt náo ("hôm nay em hoạt náo được 35tr") —
     #   không nằm trong mục tiêu thu ngân/fresh; mục tiêu 40tr/ngày + bảng ở hoat_nao.py
     "hoatnao": {"ten": "Hoạt náo", "don_vi": "tr", "vai_tro": "hoat_nao", "truong": None},
@@ -120,7 +124,7 @@ NHAN_NGAN = {"sk": "sữa khô", "celano": "Celano", "dm": "đông mát", "hmp":
              "bap": "bắp Mỹ", "bt": "bánh tươi 1+1",
              "rau": "rau lá", "tkdh": "tồn kho dài hạn", "thit": "thịt",
              "bido": "bí đỏ hồ lô", "dualeo": "dưa leo", "muop": "mướp hương", "chanh": "chanh không hạt",
-             "bixanh": "bí xanh", "hoatnao": "hoạt náo"}
+             "bixanh": "bí xanh", "dualuoi": "dưa lưới", "hoatnao": "hoạt náo"}
 
 MUC_TIEU_THANG = {
     "2026-11": {
@@ -232,12 +236,17 @@ MUC_TIEU_THANG = {
         # (03/12/2026 09h) anh Quí chốt lại: hàng TRÁI x3 số Đặt/ngày (riêng bắp Mỹ x1,5); hàng KG làm tròn LÊN
         #   kg chẵn cho cả shop rồi chia nguyên cho từng bạn.
         # (03/12/2026 09h15) anh Quí: số nào DƯỚI 5 thì x3 (mướp 3 -> 9, chanh 1 -> 3, bí xanh 3 -> 9); dưa leo giữ 5kg.
+        # (06/12/2026) bí đỏ hồ lô chạy KG (05/12 đo nhầm mã trái nên bỏ): 06/12 = 6 kg (Đặt/ngày 6);
+        #   (06/12 21h28) anh Quí nâng 07–08/12 lên 10 kg/ngày CỐ ĐỊNH (thiếu không dồn), hết 08/12 là xong
+        "bido": {"chi_trong_giai_doan": True,
+                 "giai_doan": [{"tu": "2026-12-06", "den": "2026-12-06", "muc_tieu": 6},
+                               {"tu": "2026-12-07", "den": "2026-12-08", "muc_tieu": 20, "mt_ngay_co_dinh": 10}]},
+        # (06/12/2026 21h28) dưa lưới tròn ruột cam 20 kg/ngày CỐ ĐỊNH 07–08/12, giao thu ngân
+        "dualuoi": {"chi_trong_giai_doan": True,
+                    "giai_doan": [{"tu": "2026-12-07", "den": "2026-12-08", "muc_tieu": 40, "mt_ngay_co_dinh": 20}]},
         **{k: {"chi_trong_giai_doan": True, "san_ngay": math.ceil(dat * he_so - 1e-9),
                "giai_doan": [{"tu": tu, "den": den, "muc_tieu": math.ceil(dat * he_so - 1e-9) * so_ngay}]}
            for k, dat, he_so, tu, den, so_ngay in (
-               # (06/12/2026) anh Quí đổi bí đỏ hồ lô sang KG: 6 kg/ngày (Đặt/ngày 6, từ 5 trở lên không x3),
-               #   chạy 06–08/12 (05/12 đã đo nhầm mã trái nên bỏ, không dồn thiếu)
-               ("bido", 6, 1, "2026-12-06", "2026-12-08", 3),       # chu kỳ 1 · bí đỏ hồ lô KG = 6 kg/ngày
                ("dualeo", 4.6, 1, "2026-12-09", "2026-12-11", 3),   # chu kỳ 1 · dưa leo -> 5 kg/ngày
                ("muop", 2.8, 3, "2026-12-12", "2026-12-15", 4),     # chu kỳ 2 · mướp hương 3kg x3 -> 9 kg/ngày
                ("chanh", 0.9, 3, "2026-12-16", "2026-12-18", 3),    # chu kỳ 2 · chanh không hạt 1kg x3 -> 3 kg/ngày
@@ -416,8 +425,8 @@ def _mt_ngay_muc(cfg_thang, key, theo_ngay, ngay, dau_thang, cuoi_thang):
     else:
         v = v_thang
     # (21/11/2026) mục tiêu cố định mỗi ngày trong giai đoạn (Bắp Mỹ 60 trái) — không dồn thiếu/dư
-    if gd and c.get("mt_ngay_co_dinh"):
-        v = c["mt_ngay_co_dinh"]
+    if gd and (gd.get("mt_ngay_co_dinh") or c.get("mt_ngay_co_dinh")):
+        v = gd.get("mt_ngay_co_dinh") or c["mt_ngay_co_dinh"]  # (06/12/2026) cho phép cố định riêng từng giai đoạn
     # (29/11/2026) mục tiêu theo LỊCH HÀNG VỀ (táo Nam Phi 02–09/12: 10/15 hộp) + dồn phần còn thiếu của các ngày trước
     if gd and gd.get("lich_ngay"):
         v = _mt_theo_lich(gd, theo_ngay, ngay)
@@ -469,7 +478,9 @@ def tinh_cua_hang(ngay_str):
         mt = _mt_ngay_muc(cfg_thang, key, theo_ngay, ngay, dau_thang, cuoi_thang)
         mai = ngay + timedelta(days=1)
         mt_mai = None
-        if (mai <= cuoi_thang and not (_chi_gd(c, mai) and (not gd_nay or mai > _d(gd_nay["den"])))
+        # (06/12/2026) xét giai đoạn CỦA NGÀY MAI (bí đỏ 06/12 = 6 kg, 07–08/12 = 10 kg là 2 giai đoạn nối nhau)
+        if (mai <= cuoi_thang and not (_chi_gd(c, mai) and not any(_d(g["tu"]) <= mai <= _d(g["den"])
+                                                                  for g in c.get("giai_doan", [])))
                 and not (c.get("ngung_tu") and mai >= _d(c["ngung_tu"]))):
             theo_ngay_mai = dict(theo_ngay)
             mt_mai = _mt_ngay_muc(cfg_thang, key, theo_ngay_mai, mai, dau_thang, cuoi_thang)
@@ -625,6 +636,8 @@ _TU_KHOA = [
     ("hoatnao", r"(?<![a-z0-9])hoat\s*nao(?![a-z0-9])"),
     # (03/12/2026) 6 mã rau củ x2 (bắp Mỹ dùng chung mục "bap" ở trên)
     ("bido", r"(?<![a-z0-9])bi\s*do(?:\s*ho\s*lo)?(?:\s*trai)?(?![a-z0-9])"),
+    # (06/12/2026) dưa lưới tròn ruột cam ("dưa lưới 3kg", "dua luoi ruot cam 2,5")
+    ("dualuoi", r"(?<![a-z0-9])dua\s*luoi(?:\s*tron)?(?:\s*ruot\s*cam)?(?![a-z0-9])"),
     ("bixanh", r"(?<![a-z0-9])bi\s*xanh(?![a-z0-9])"),
     ("dualeo", r"(?<![a-z0-9])dua\s*leo(?![a-z0-9])"),
     ("muop", r"(?<![a-z0-9])muop(?:\s*huong)?(?![a-z0-9])"),

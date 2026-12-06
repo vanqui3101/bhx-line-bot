@@ -199,8 +199,9 @@ def he_so_kg_thit(don_vi, ten_upper):
 #   Bí đỏ hồ lô TRÁI · dưa leo kg · mướp hương kg · chanh không hạt kg · bắp Mỹ trái · bí xanh kg
 # (06/12/2026) anh Quí: bí đỏ hồ lô chạy KG (mã 2701122051100 "BÍ ĐỎ HỒ LÔ" cân kg) — giữ mã trái 1233020000251
 #   trong danh sách để số ngày 05/12 cũ vẫn đọc được
+# (06/12/2026) + dưa lưới tròn ruột cam (kg, mã 9932855000009) — mục tiêu 07–08/12, đếm chung kiểu theo mã
 RAU_X2_MA = ("1233020000251", "2701122051100", "2701122050100", "2701122049400", "1233020000236", "1232844000034",
-             "2701122050000")
+             "2701122050000", "9932855000009")
 
 # (29/11/2026) Táo Nam Phi giòn ngọt HỘP 500gr (mã mới, về từ 02/12) — dò theo tên, bỏ túi 1kg
 TAO_NAM_PHI_500_RE = re.compile(r"TÁO\s+NAM\s+PHI.*500\s*G")
