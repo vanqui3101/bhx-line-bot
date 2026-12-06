@@ -350,6 +350,7 @@ def _empty_day_acc():
     return {
         "ten_st": None,
         "nam": 0.0,
+        "mien_tuoi_goi": 0.0,  # (06/12/2026) miến tươi (nhóm Nấm Các Loại) — số gói trả tiền
         "c2": {ten: {"sl": 0.0, "thanh_tien": 0.0} for ten, _ in C2_TARGETS},
         "ng888_sl": 0.0,
         "ng888_tien": 0.0,
@@ -399,6 +400,7 @@ def _finish_day_payload(ngay_str, acc):
         "ten_st": acc["ten_st"] or "—",
         **({"ma_st": acc["ma_st"]} if acc.get("ma_st") else {}),
         "nam": {"doanh_thu": acc["nam"]},
+        "mien_tuoi_goi": acc["mien_tuoi_goi"],
         "c2": {
             "items": c2_items,
             "tong_sl": sum(i["sl"] for i in c2_items),
@@ -524,6 +526,9 @@ def read_category_rows_by_date(input_path):
         # (29/11/2026) anh Quí: doanh thu NẤM không tính miến tươi (cùng nhóm "Nấm Các Loại")
         if nhom_hang == "Nấm Các Loại" and "MIẾN" not in unicodedata.normalize("NFC", ten_sp_upper):
             acc["nam"] += thanh_tien
+        # ---- (06/12/2026) MIẾN TƯƠI: tính riêng với nấm, đếm GÓI trả tiền (Song Long 200gr + kiểu Hàn Quốc 200g) ----
+        if nhom_hang == "Nấm Các Loại" and "MIẾN" in unicodedata.normalize("NFC", ten_sp_upper) and not la_tang:
+            acc["mien_tuoi_goi"] += sl_thuc_xuat
 
         # ---- TỔNG DOANH THU THEO NGÀNH HÀNG (tất cả ngành hàng) ----
         nganh_hang = str(cell("nganh_hang") or "").strip()

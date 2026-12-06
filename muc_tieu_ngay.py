@@ -47,8 +47,9 @@ TEN_NHAN_VIEN = ["Mi", "Quyên", "Sang", "Thi", "Ánh", "Linh", "Tiền", "Son"]
 # (27/11/2026) Từ 28/11: bỏ Táo; thêm lại TRỨNG xả tồn — mục tiêu CHUNG thu ngân + fresh (có ở cả 2 danh sách)
 # (29/11/2026) T12: + Tồn kho dài hạn (đếm từng đơn vị sp, giao thu ngân)
 # (03/12/2026) T12: + 6 mã rau củ "đặt hàng gấp 2 sức bán" (miền anh Hoàng) theo lịch 05–25/12 — anh Quí chốt giao THU NGÂN
+# (06/12/2026) T12: từ 07/12 bỏ tồn kho dài hạn, thêm MIẾN TƯƠI 20 gói/ngày (tính riêng với nấm) — giao thu ngân
 MUC_THU_NGAN = ["sk", "dm", "snack", "bt", "banh", "trung", "bido", "dualeo", "muop", "chanh", "bap", "bixanh",
-                "tao", "nam", "celano", "c2", "ng888", "tkdh", "kdr"]
+                "tao", "nam", "mien", "celano", "c2", "ng888", "tkdh", "kdr"]
 # (23/11/2026) Fresh từ 24/11 chỉ bán RAU LÁ gói 500g/300g (min 40 gói/ngày); cá/trứng/heo đã ngưng
 # (30/11/2026) T12: + Thịt (kg, cả ngành thịt) thi đua sản lượng — giao Fresh
 MUC_FRESH = ["rau", "ca", "trung", "thit", "heo"]
@@ -68,6 +69,8 @@ MUC = {
     "c2": {"ten": "C2", "don_vi": "lốc", "vai_tro": "thu_ngan", "truong": "c2_loc", "nguyen": True},
     "ng888": {"ten": "888", "don_vi": "túi", "vai_tro": "thu_ngan", "truong": "nuoc_giat_888.sl", "nguyen": True},
     "nam": {"ten": "Nấm", "don_vi": "tr", "vai_tro": "thu_ngan", "truong": "nam.doanh_thu"},
+    # (06/12/2026) miến tươi (nhóm Nấm Các Loại, không nằm trong doanh thu nấm) — đếm gói trả tiền
+    "mien": {"ten": "Miến tươi", "don_vi": "gói", "vai_tro": "thu_ngan", "truong": "mien_tuoi_goi", "nguyen": True},
     "kdr": {"ten": "Kem đánh răng", "don_vi": "tuýp", "vai_tro": "thu_ngan", "truong": "kdr_ps_tuyp", "nguyen": True},
     # (20/11/2026) Táo cherry hộp 500gr (mã SP 1232854000547 / Model 2409000859) — đếm số hộp
     "tao": {"ten": "Táo", "don_vi": "hộp", "vai_tro": "thu_ngan", "truong": "tao_cherry_hop", "nguyen": True},
@@ -112,7 +115,7 @@ def vai_tro_muc(key, cfg_thang=None):
 #      cá + trứng T10 74,464tr - trứng T10 16,150tr = cá T10 58,314tr -> x1,02 = 59,48tr.
 #      MT ngày = (59,48tr - đã bán từ 01/11 tới hết hôm qua) / số ngày còn lại tính cả hôm nay; bán dư thì ngày sau giảm.
 NHAN_NGAN = {"sk": "sữa khô", "celano": "Celano", "dm": "đông mát", "hmp": "hóa mỹ phẩm", "c2": "C2", "ng888": "888",
-             "ca": "cá", "trung": "trứng", "heo": "heo C.P", "nam": "nấm", "kdr": "kem đánh răng",
+             "ca": "cá", "trung": "trứng", "heo": "heo C.P", "nam": "nấm", "mien": "miến tươi", "kdr": "kem đánh răng",
              "tao": "táo", "snack": "snack M5T5", "banh": "bánh M2T1",  # (02/12) táo T12 là Nam Phi -> ghi chung "táo"
              "bap": "bắp Mỹ", "bt": "bánh tươi 1+1",
              "rau": "rau lá", "tkdh": "tồn kho dài hạn", "thit": "thịt",
@@ -199,7 +202,12 @@ MUC_TIEU_THANG = {
         "c2": {"muc_tieu": 0, "ngung_tu": "2026-12-01"},
         "ng888": {"muc_tieu": 0},
         # Tồn kho dài hạn: phải xả HẾT trong T12 — tổng đơn vị còn phải xả lúc hết 30/11, chia đều ngày còn lại (dồn)
-        "tkdh": {"muc_tieu": 0},
+        # (06/12/2026 21h) anh Quí: BỎ tồn kho dài hạn từ 07/12 (thay bằng miến tươi)
+        "tkdh": {"muc_tieu": 0, "ngung_tu": "2026-12-07"},
+        # (06/12/2026 21h) anh Quí: MIẾN TƯƠI tính riêng với nấm — siêu thị 20 gói/ngày CỐ ĐỊNH (thiếu không dồn),
+        #   07–31/12, giao thu ngân (chia ca sáng 40% / chiều 60%)
+        "mien": {"chi_trong_giai_doan": True, "mt_ngay_co_dinh": 20,
+                 "giai_doan": [{"tu": "2026-12-07", "den": "2026-12-31", "muc_tieu": 20 * 25}]},
         # (30/11/2026) Thi đua thịt cả ngành (kg): anh Quí chốt TB 85 kg/ngày x 31 ngày = 2.635 kg (gốc T10 ~2.328 kg,
         #   mốc thưởng +10% = 2.561 kg). Giao Fresh, thiếu thì dồn.
         "thit": {"muc_tieu": 85 * 31},
@@ -606,6 +614,8 @@ _TU_KHOA = [
             r"(?:\s*(?:hop\s*)?[1-9]\d{2,3}\s*(?:gram|gam|gr|g)(?![a-z0-9]))?"),
     # (29/11/2026) tồn kho dài hạn (báo "tkdh 30", "tồn kho 30", "nutri 12")
     ("tkdh", r"(?<![a-z0-9])tkdh(?![a-z0-9])|ton\s*kho|hang\s*ton|nutri"),
+    # (06/12/2026) miến tươi ("miến 5 gói", "miến tươi 3", "mien 4")
+    ("mien", r"(?<![a-z0-9])mien(?:\s*tuoi)?(?![a-z0-9])"),
     # (21/11/2026) snack đại tiệc + bánh M2T1 (không bắt "bánh tươi" — chương trình khác)
     ("snack", r"snack|bim\s*bim|(?<![a-z0-9])m5t5(?![a-z0-9])|o\s*'?\s*star|karamucho|swing|oishi"),  # (29/11) + oishi
     ("rau", r"rau\s*la|(?<![a-z0-9])rau(?![a-z0-9])(?!\s*cau)"),
