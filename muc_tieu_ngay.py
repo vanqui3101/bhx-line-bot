@@ -53,7 +53,8 @@ MUC_THU_NGAN = ["sk", "dm", "snack", "bt", "banh", "trung", "bido", "dualuoi", "
                 "tao", "nam", "mien", "celano", "c2", "ng888", "tkdh", "kdr"]
 # (23/11/2026) Fresh từ 24/11 chỉ bán RAU LÁ gói 500g/300g (min 40 gói/ngày); cá/trứng/heo đã ngưng
 # (30/11/2026) T12: + Thịt (kg, cả ngành thịt) thi đua sản lượng — giao Fresh
-MUC_FRESH = ["rau", "ca", "trung", "thit", "heo"]
+# (06/12/2026 21h51) + chân giò heo Đức 15 kg/ngày 07–09/12 (Fresh)
+MUC_FRESH = ["rau", "ca", "trung", "thit", "changio", "heo"]
 
 MUC = {
     "sk": {"ten": "Sữa khô", "don_vi": "tr", "vai_tro": "thu_ngan",
@@ -97,6 +98,9 @@ MUC = {
     "muop": {"ten": "Mướp hương", "don_vi": "kg", "vai_tro": "thu_ngan", "truong": "rau_x2.2701122049400", "nguyen": True},
     "chanh": {"ten": "Chanh không hạt", "don_vi": "kg", "vai_tro": "thu_ngan", "truong": "rau_x2.1233020000236", "nguyen": True},
     "bixanh": {"ten": "Bí xanh", "don_vi": "kg", "vai_tro": "thu_ngan", "truong": "rau_x2.2701122050000", "nguyen": True},
+    # (06/12/2026) chân giò heo (ĐỨC) cân kg (mã 1232848000103) — không tính chân giò heo C.P
+    "changio": {"ten": "Chân giò heo Đức", "don_vi": "kg", "vai_tro": "fresh", "truong": "rau_x2.1232848000103",
+                "nguyen": True},
     # (06/12/2026) dưa lưới TRÒN RUỘT CAM cân kg (mã 9932855000009) — không tính dưa lưới Hoàng Kim
     "dualuoi": {"ten": "Dưa lưới ruột cam", "don_vi": "kg", "vai_tro": "thu_ngan", "truong": "rau_x2.9932855000009",
                 "nguyen": True},
@@ -124,7 +128,7 @@ NHAN_NGAN = {"sk": "sữa khô", "celano": "Celano", "dm": "đông mát", "hmp":
              "bap": "bắp Mỹ", "bt": "bánh tươi 1+1",
              "rau": "rau lá", "tkdh": "tồn kho dài hạn", "thit": "thịt",
              "bido": "bí đỏ hồ lô", "dualeo": "dưa leo", "muop": "mướp hương", "chanh": "chanh không hạt",
-             "bixanh": "bí xanh", "dualuoi": "dưa lưới", "hoatnao": "hoạt náo"}
+             "bixanh": "bí xanh", "dualuoi": "dưa lưới", "changio": "chân giò Đức", "hoatnao": "hoạt náo"}
 
 MUC_TIEU_THANG = {
     "2026-11": {
@@ -218,10 +222,12 @@ MUC_TIEU_THANG = {
         # Thưởng bán táo Nam Phi giòn ngọt HỘP 500gr 02–09/12: mục tiêu ngày = số hộp về theo lịch (10/15) + dồn thiếu.
         #   100 hộp nhập, đạt thưởng khi bán > 90%. Chỉ giao thu ngân.
         "tao": {"chi_trong_giai_doan": True,
-                "giai_doan": [{"tu": "2026-12-02", "den": "2026-12-09", "muc_tieu": 100, "ten": "Táo Nam Phi 500g",
+                # (06/12/2026 21h51) POS 89: táo 500g chỉ có đơn về tới 07/12 (tổng 75 hộp), 08–09/12 không có đơn
+                #   -> anh Quí chốt DỪNG táo sau 07/12 (có hàng về thêm thì mở lại)
+                "giai_doan": [{"tu": "2026-12-02", "den": "2026-12-07", "muc_tieu": 75, "ten": "Táo Nam Phi 500g",
                                "truong": "tao_nam_phi_hop",
                                "lich_ngay": {"2026-12-02": 10, "2026-12-03": 15, "2026-12-04": 10, "2026-12-05": 15,
-                                             "2026-12-06": 10, "2026-12-07": 15, "2026-12-08": 10, "2026-12-09": 15}}]},
+                                             "2026-12-06": 10, "2026-12-07": 15}}]},
         # Hổ báo: tri ân bánh tươi mua 1 tặng 1 thứ Ba 01/12 — 100 suất = 100 gói trả tiền
         "bt": {"chi_trong_giai_doan": True,
                "giai_doan": [{"tu": "2026-12-01", "den": "2026-12-01", "muc_tieu": 100}]},
@@ -241,6 +247,9 @@ MUC_TIEU_THANG = {
         "bido": {"chi_trong_giai_doan": True,
                  "giai_doan": [{"tu": "2026-12-06", "den": "2026-12-06", "muc_tieu": 6},
                                {"tu": "2026-12-07", "den": "2026-12-08", "muc_tieu": 20, "mt_ngay_co_dinh": 10}]},
+        # (06/12/2026 21h51) chân giò heo Đức 15 kg/ngày CỐ ĐỊNH 07–09/12, giao FRESH — sau 09/12 bỏ
+        "changio": {"chi_trong_giai_doan": True,
+                    "giai_doan": [{"tu": "2026-12-07", "den": "2026-12-09", "muc_tieu": 45, "mt_ngay_co_dinh": 15}]},
         # (06/12/2026 21h28) dưa lưới tròn ruột cam 20 kg/ngày CỐ ĐỊNH 07–08/12, giao thu ngân
         "dualuoi": {"chi_trong_giai_doan": True,
                     "giai_doan": [{"tu": "2026-12-07", "den": "2026-12-08", "muc_tieu": 40, "mt_ngay_co_dinh": 20}]},
@@ -636,6 +645,8 @@ _TU_KHOA = [
     ("hoatnao", r"(?<![a-z0-9])hoat\s*nao(?![a-z0-9])"),
     # (03/12/2026) 6 mã rau củ x2 (bắp Mỹ dùng chung mục "bap" ở trên)
     ("bido", r"(?<![a-z0-9])bi\s*do(?:\s*ho\s*lo)?(?:\s*trai)?(?![a-z0-9])"),
+    # (06/12/2026) chân giò heo Đức — đặt TRƯỚC "thịt" để chữ "heo" không bị hiểu sang mục thịt
+    ("changio", r"(?<![a-z0-9])chan\s*gio(?:\s*heo)?(?:\s*duc)?(?![a-z0-9])"),
     # (06/12/2026) dưa lưới tròn ruột cam ("dưa lưới 3kg", "dua luoi ruot cam 2,5")
     ("dualuoi", r"(?<![a-z0-9])dua\s*luoi(?:\s*tron)?(?:\s*ruot\s*cam)?(?![a-z0-9])"),
     ("bixanh", r"(?<![a-z0-9])bi\s*xanh(?![a-z0-9])"),
