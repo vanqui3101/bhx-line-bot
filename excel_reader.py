@@ -201,25 +201,6 @@ def he_so_kg_thit(don_vi, ten_upper):
 #   trong danh sách để số ngày 05/12 cũ vẫn đọc được
 # (06/12/2026) + dưa lưới tròn ruột cam (kg, mã 9932855000009) — mục tiêu 07–08/12, đếm chung kiểu theo mã
 # (06/12/2026) + chân giò heo (Đức) (kg, mã 1232848000103) — mục tiêu Fresh 07–09/12
-# (07/12/2026) anh Quí: miến tươi MUA 1 TẶNG 1 — POS KHÔNG tách dòng tặng mà ghi cả 2 gói là bán, mỗi gói
-#   nửa giá (Song Long 7.450đ = 14.900/2, kiểu Hàn Quốc 8.950đ = 17.900/2) -> "bán ra 2 gói chỉ tính 1".
-#   Quy ra GÓI TRẢ TIỀN = tiền thu (có VAT) / giá gốc, không vượt SL thực xuất (hết KM bán giá gốc thì tính đủ).
-MIEN_GIA_GOC = {"1232844000885": 14_900,   # MIẾN TƯƠI SONG LONG GÓI 200GR
-                "1233934000184": 17_900}   # MIẾN TƯƠI KIỂU HÀN QUỐC GÓI 200G
-
-
-def _mien_goi_tra_tien(ma_sp, sl, thanh_tien_chua_vat, thue_suat):
-    gia = MIEN_GIA_GOC.get(str(ma_sp or "").strip())
-    if not gia or sl <= 0:
-        return sl
-    try:
-        vat = float(thue_suat or 0)
-    except (TypeError, ValueError):
-        vat = 0.0
-    goi = round(thanh_tien_chua_vat * (1 + vat / 100) / gia)
-    return float(max(0, min(sl, goi)))
-
-
 RAU_X2_MA = ("1233020000251", "2701122051100", "2701122050100", "2701122049400", "1233020000236", "1232844000034",
              "2701122050000", "9932855000009", "1232848000103")
 
@@ -508,7 +489,6 @@ def read_category_rows_by_date(input_path):
     i_phan_tich = header.index("Ngành hàng - Phân tích") if "Ngành hàng - Phân tích" in header else None
     i_model = header.index("Model") if "Model" in header else None
     i_ma_sp = header.index("Mã sản phẩm") if "Mã sản phẩm" in header else None
-    i_thue = header.index("Thuế suất") if "Thuế suất" in header else None
     i_ma_st = next((header.index(n) for n in _NHAN_COT_MA_ST if n in header), None)
 
     theo_ngay = {}
@@ -558,10 +538,10 @@ def read_category_rows_by_date(input_path):
         if nhom_hang == "Nấm Các Loại" and "MIẾN" not in unicodedata.normalize("NFC", ten_sp_upper):
             acc["nam"] += thanh_tien
         # ---- (06/12/2026) MIẾN TƯƠI: tính riêng với nấm, đếm GÓI trả tiền (Song Long 200gr + kiểu Hàn Quốc 200g) ----
+        # (07/12/2026 15h20) anh Quí: gói nào có thành tiền là tính (mua 1 tặng 1 POS ghi cả 2 gói nửa giá -> tính 2),
+        #   chỉ bỏ dòng xuất tặng
         if nhom_hang == "Nấm Các Loại" and "MIẾN" in unicodedata.normalize("NFC", ten_sp_upper) and not la_tang:
-            acc["mien_tuoi_goi"] += _mien_goi_tra_tien(
-                row[i_ma_sp] if i_ma_sp is not None and i_ma_sp < len(row) else None, sl_thuc_xuat, thanh_tien,
-                row[i_thue] if i_thue is not None and i_thue < len(row) else 8)
+            acc["mien_tuoi_goi"] += sl_thuc_xuat
 
         # ---- TỔNG DOANH THU THEO NGÀNH HÀNG (tất cả ngành hàng) ----
         nganh_hang = str(cell("nganh_hang") or "").strip()
