@@ -512,7 +512,16 @@ def read_category_rows_by_date(input_path):
     i_ma_st = next((header.index(n) for n in _NHAN_COT_MA_ST if n in header), None)
 
     theo_ngay = {}
+    # (07/12/2026) file POS 76 lúc 14h28 ngày 07/12 bị LẶP 2 LẦN toàn bộ dòng (366 dòng x2) -> MTKM ra gấp đôi
+    #   (miến 40 thay vì 20...). POS 76 mỗi dòng = 1 sản phẩm/ngày/hình thức xuất nên 2 dòng giống hệt nhau
+    #   là dòng lặp -> chỉ tính 1 lần.
+    da_gap = set()
     for row in rows_iter:
+        khoa_dong = tuple(row)
+        if khoa_dong in da_gap:
+            continue
+        da_gap.add(khoa_dong)
+
         def cell(key):
             i = col_idx[key]
             return row[i] if i < len(row) else None
@@ -985,10 +994,15 @@ def read_thuong_period_rows(input_path):
     c2_chai = {label: 0.0 for label, _, _ in THUONG_C2_TARGETS}
     olong_chai = 0.0
 
+    da_gap = set()  # (07/12/2026) bỏ dòng lặp y hệt (file POS 76 xuất bị lặp 2 lần)
     for r in range(2, ws.max_row + 1):
         ten_sp = cell(r, "ten_sp")
         if ten_sp is None:
             continue
+        khoa_dong = tuple(c.value for c in ws[r])
+        if khoa_dong in da_gap:
+            continue
+        da_gap.add(khoa_dong)
         ten_sp_upper = str(ten_sp).strip().upper()
 
         ngay_val = cell(r, "ngay")
