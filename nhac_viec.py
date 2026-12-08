@@ -7,6 +7,7 @@ nhac_viec.py - (04/12/2026) NHẮC VIỆC NHẮN RIÊNG 1-1 (theo yêu cầu anh
      - chỉ có NVĐD ca sáng / bài phân line không có mục NVDD -> nhắc anh Quí
    Bạn được nhắc trả lời (chữ hoặc sticker) -> bot báo anh đã xác nhận; 21h chưa trả lời -> báo anh.
    Đã xác nhận trước 19h30 thì 19h30 không nhắc lại. Bắt đầu chạy từ NGAY_BAT_DAU_NVDD.
+3. NHẮC THI ĐI NGỦ SỚM — 22h30 mỗi ngày, 30 câu xoay vòng, không cần trả lời (08/12).
 2. CHẤM ĐIỂM SẠCH ĐẸP — nhắn riêng Thi 10h + 17h + 19h (08/12 đổi; đã "xong" thì các giờ sau không nhắc), anh Quí 19h.
    Thi trả lời "xong" -> báo anh; 21h chưa thấy -> báo anh.
 (05/12/2026) Gọi anh/chị theo giới tính (lich_ban.GIOI_TINH); mỗi loại tin có nhiều câu, gửi XOAY VÒNG.
@@ -172,7 +173,67 @@ CAU_CHAM_DIEM = [
     "Ting ting! Chị Thi ơi, tới giờ chị chấm điểm sạch đẹp siêu thị rồi nè, cảm ơn chị nhiều nha.",
     "Chị Thi ơi, nhờ chị chấm điểm sạch đẹp hôm nay giúp anh Quí nha, chị làm là chuẩn luôn.",
     "Chị Thi xinh gái ơi, chị dành chút thời gian chấm điểm sạch đẹp siêu thị giúp anh Quí nha, cảm ơn chị ạ.",
+    # (08/12/2026) thêm 22 câu, anh Quí duyệt
+    "Chị Thi ơi, siêu thị mình sạch đẹp là nhờ chị đó, chị chấm điểm giúp anh Quí nha.",
+    "Chị Thi tuyệt vời ơi, tới lượt chị chấm điểm sạch đẹp rồi nè, cảm ơn chị nhiều ạ.",
+    "Chị Thi ơi, em là bot đây, nhắc chị chấm điểm sạch đẹp siêu thị giúp anh Quí nha.",
+    "Chị Thi đáng yêu ơi, chị chấm điểm sạch đẹp hôm nay giúp anh Quí với nha, cảm ơn chị nhiều.",
+    "Chị Thi ơi, chị bớt chút thời gian chấm điểm sạch đẹp siêu thị giúp anh Quí nha.",
+    "Chị Thi giỏi giang ơi, việc chấm điểm sạch đẹp hôm nay nhờ chị hết nha, cảm ơn chị ạ.",
+    "Chị Thi ơi, em nhắc chị chấm điểm sạch đẹp nè, chị làm giúp anh Quí là siêu thị mình 10 điểm luôn.",
+    "Chị Thi xinh xắn ơi, chị chấm điểm sạch đẹp siêu thị giúp anh Quí nha, cảm ơn chị rất nhiều.",
+    "Chị Thi ơi, anh Quí nhờ em nhắc chị chấm điểm sạch đẹp hôm nay nè, chị làm giúp nha.",
+    "Chị Thi tận tâm ơi, chị kiểm tra và chấm điểm sạch đẹp siêu thị giúp anh Quí nha, cảm ơn chị ạ.",
+    "Chị Thi ơi, tới giờ chấm điểm sạch đẹp rồi, chị làm giúp anh Quí là em yên tâm liền.",
+    "Chị Thi siêng năng ơi, chị chấm điểm sạch đẹp siêu thị giúp anh Quí nha, cảm ơn chị nhiều.",
+    "Ting ting! Có tin nhắn cho chị Thi: nhờ chị chấm điểm sạch đẹp siêu thị giúp anh Quí nha.",
+    "Chị Thi ơi, siêu thị đẹp hay chưa là do chị chấm đó, chị chấm giúp anh Quí nha.",
+    "Chị Thi dễ mến ơi, em nhắc nhỏ: chị chấm điểm sạch đẹp hôm nay giúp anh Quí nha.",
+    "Chị Thi ơi, mọi người đang chờ điểm sạch đẹp của chị nè, chị chấm giúp anh Quí nha.",
+    "Chị Thi chu đáo ơi, chị chấm điểm sạch đẹp siêu thị giúp anh Quí với nha, cảm ơn chị ạ.",
+    "Chị Thi ơi, em gửi chị lời nhắc chấm điểm sạch đẹp nè, chị làm giúp anh Quí nha.",
+    "Chị Thi xinh đẹp ơi, chị dành 5 phút chấm điểm sạch đẹp siêu thị giúp anh Quí nha.",
+    "Chị Thi ơi, nhờ có chị mà siêu thị luôn sạch đẹp, chị chấm điểm hôm nay giúp anh Quí nha.",
+    "Chị Thi nhanh nhẹn ơi, chị chấm điểm sạch đẹp siêu thị giúp anh Quí nha, cảm ơn chị nhiều lắm.",
+    "Chị Thi ơi, em lại nhắc chị nè: chấm điểm sạch đẹp siêu thị giúp anh Quí nha, cảm ơn chị ạ.",
 ]
+# (08/12/2026) Nhắc Thi đi ngủ sớm lúc 22h30 mỗi ngày — 30 câu xoay vòng, anh Quí duyệt. Không cần trả lời.
+CAU_NGU = [
+    "Chị Thi ơi, đã 10 giờ rưỡi tối rồi đó. Cả ngày nay chị đứng quầy, chạy việc cũng mệt lắm rồi, giờ chị cất điện thoại đi ngủ sớm để mai thức dậy thật khỏe nha. Chúc chị ngủ thật ngon ạ.",
+    "Chị Thi ơi, hôm nay chị vất vả nhiều rồi. Giờ là lúc để cơ thể được nghỉ ngơi, chị đi ngủ sớm một chút nha, mai mình lại cùng nhau làm việc thật vui. Ngủ ngon chị nhé.",
+    "Chị Thi ơi, trời khuya rồi đó chị. Thức khuya nhiều dễ mệt người lắm, chị tắt đèn nghỉ ngơi sớm giúp em nha. Chúc chị có một giấc ngủ thật sâu ạ.",
+    "Chị Thi xinh đẹp ơi, ngủ sớm vừa khỏe người vừa đẹp da nữa đó chị. Giờ chị buông điện thoại xuống, nghỉ ngơi thật thoải mái nha. Chúc chị ngủ ngon và mơ thật đẹp.",
+    "Chị Thi ơi, em nhắc nhẹ chị nè: tới giờ đi ngủ rồi. Mai còn một ngày làm việc nữa, chị ngủ đủ giấc để có thật nhiều năng lượng nha. Ngủ ngon chị ạ.",
+    "Chị Thi ơi, 10 giờ rưỡi rồi chị ơi. Anh Quí với em chúc chị buổi tối thật bình yên, chị nghỉ ngơi sớm để giữ sức khỏe nha. Ngủ ngon chị nhé.",
+    "Chị Thi chăm chỉ ơi, chị lo cho siêu thị cả ngày rồi, giờ tới lúc lo cho bản thân mình nè. Chị đi ngủ sớm, thả lỏng người cho thật thoải mái nha. Chúc chị ngủ ngon ạ.",
+    "Ting ting! Giờ đi ngủ của chị Thi tới rồi nè. Hôm nay chị đã làm rất tốt, giờ chị nghỉ ngơi thật trọn vẹn nha. Chúc chị ngủ ngon và mai thức dậy thật tươi tỉnh.",
+    "Chị Thi ơi, ngủ đủ giấc là bí quyết để khỏe mạnh đó chị. Chị đừng thức khuya quá nha, nghỉ sớm để mai đi làm thật vui vẻ. Chúc chị ngủ ngon ạ.",
+    "Chị Thi dễ thương ơi, khuya rồi đó chị. Chị gác lại mọi việc, nghỉ ngơi sớm để mai thức dậy thật tươi tỉnh nha. Em chúc chị một đêm thật yên giấc.",
+    "Chị Thi ơi, điện thoại cũng cần sạc pin mà người mình cũng cần nghỉ ngơi đó chị. Chị cắm sạc điện thoại rồi đi ngủ sớm nha. Chúc chị ngủ thật ngon ạ.",
+    "Chị Thi ơi, em chúc chị đêm nay có một giấc ngủ thật sâu và thật ngon. Mai thức dậy chị sẽ thấy người nhẹ nhõm, tràn đầy năng lượng. Chị nghỉ sớm nha.",
+    "Chị Thi ơi, đã 10 giờ rưỡi tối rồi đó. Chị nghỉ ngơi sớm để giữ sức khỏe nha, sức khỏe của chị là quan trọng nhất. Chúc chị ngủ ngon ạ.",
+    "Chị Thi tuyệt vời ơi, hôm nay chị làm tốt lắm rồi. Giờ chị cho mình nghỉ ngơi một chút, đi ngủ sớm để mai tiếp tục tỏa sáng nha. Ngủ ngon chị nhé.",
+    "Chị Thi ơi, em nhắc chị nè: tới giờ đi ngủ rồi đó. Chị tắt máy, đắp chăn, thả lỏng người cho thật thoải mái nha. Chúc chị ngủ thật ngon ạ.",
+    "Chị Thi ơi, ngủ sớm để mai có thật nhiều năng lượng làm việc nha chị. Một giấc ngủ ngon sẽ giúp chị khỏe hơn nhiều đó. Chúc chị ngủ ngon.",
+    "Chị Thi xinh xắn ơi, khuya rồi chị buông điện thoại xuống nghỉ ngơi thôi nè. Mắt cũng cần được nghỉ sau một ngày dài rồi chị. Ngủ ngon chị nhé.",
+    "Chị Thi ơi, một ngày dài đã qua rồi. Chị nghỉ ngơi cho thật khỏe, để mai mình lại cùng nhau làm việc thật hăng say nha. Chúc chị ngủ ngon ạ.",
+    "Chị Thi ơi, thức khuya không tốt cho sức khỏe đâu chị. Chị đi ngủ sớm giúp em nha, mai dậy sẽ thấy khỏe khoắn hơn nhiều. Ngủ ngon chị ạ.",
+    "Chị Thi ơi, chúc chị buổi tối thật bình yên và một giấc ngủ thật ngon. Mai mình lại cùng cả nhà làm việc vui vẻ nha chị.",
+    "Chị Thi đáng yêu ơi, tới giờ ngủ rồi nè. Chị nghỉ ngơi sớm để giữ gìn sức khỏe nha, có sức khỏe là có tất cả mà chị. Chúc chị ngủ ngon.",
+    "Chị Thi ơi, em là bot TROLY đây. Em được anh Quí nhờ nhắc chị đi ngủ sớm nè, chị nghỉ ngơi cho khỏe nha. Ngủ ngon chị nhé.",
+    "Chị Thi ơi, khuya rồi đó chị. Chị cho đôi mắt được nghỉ ngơi sau một ngày dài làm việc nha, ngủ sớm để mai thật tỉnh táo. Chúc chị ngủ ngon ạ.",
+    "Chị Thi ơi, ngủ sớm dậy sớm thì người khỏe, tinh thần cũng vui hơn đó chị. Chị nghỉ ngơi sớm nha, mai đi làm thật tỉnh táo. Ngủ ngon chị ạ.",
+    "Chị Thi siêng năng ơi, chị làm việc nhiều rồi, giờ phải ngủ bù cho cơ thể được nghỉ ngơi nha. Em chúc chị một giấc ngủ thật trọn vẹn.",
+    "Chị Thi ơi, 10 giờ rưỡi rồi nè. Chị lên giường nghỉ ngơi, gác hết mọi lo lắng lại cho ngày mai nha. Chúc chị ngủ thật ngon.",
+    "Chị Thi ơi, giữ sức khỏe đơn giản nhất là ngủ sớm và ngủ đủ đó chị. Chị nghỉ ngơi sớm nha, mai mình gặp nhau ở siêu thị. Ngủ ngon chị ạ.",
+    "Chị Thi ơi, em chúc chị đêm nay ngủ thật ngon, sáng mai thức dậy thật vui. Chị nhớ đi ngủ sớm để giữ gìn sức khỏe nha.",
+    "Chị Thi chu đáo ơi, cả ngày chị lo cho siêu thị rồi, giờ tới lúc lo cho mình nè. Chị đi ngủ sớm, nghỉ ngơi thật khỏe nha. Chúc chị ngủ ngon ạ.",
+    "Chị Thi ơi, tắt điện thoại, đắp chăn thật ấm, rồi ngủ một giấc thật ngon thôi chị. Mai mình lại bắt đầu một ngày mới thật vui nha. Ngủ ngon chị ạ.",
+]
+
+
+def tin_ngu_thi():
+    return chon_xoay("ngu_thi", CAU_NGU)
 
 
 def cau_cuoi(ten):

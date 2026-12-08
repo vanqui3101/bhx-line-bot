@@ -1167,10 +1167,10 @@ scheduler.add_job(lambda: _lich_ban_kiem_tra(),
                    misfire_grace_time=240, coalesce=True, max_instances=1)
 # (04/12/2026) NHẮC VIỆC NHẮN RIÊNG — 18h NVĐD, 19h chấm điểm (anh + Thi), 19h30 NVĐD lần 2,
 # 21h báo anh ai chưa xác nhận
-# (08/12/2026) Thi đổi thành 10h + 17h + 19h (trước là 16h + 19h)
+# (08/12/2026) Thi đổi thành 10h + 17h + 19h (trước là 16h + 19h); 22h30 nhắc Thi đi ngủ sớm
 for _gio_nv, _phut_nv, _viec_nv in ((10, 0, "cham_diem_thi_10"), (17, 0, "cham_diem_thi_17"),
                                     (18, 0, "nvdd_1"), (19, 0, "cham_diem"),
-                                    (19, 30, "nvdd_2"), (21, 0, "bao_21h")):
+                                    (19, 30, "nvdd_2"), (21, 0, "bao_21h"), (22, 30, "ngu_thi")):
     scheduler.add_job((lambda v: (lambda: _nhac_viec_chay(v)))(_viec_nv),
                        CronTrigger(hour=_gio_nv, minute=_phut_nv, timezone=_TZ_VN_SCHEDULER),
                        misfire_grace_time=900, coalesce=True, max_instances=1)
@@ -1840,6 +1840,11 @@ def _nhac_viec_chay(viec):
             else:
                 _nhan_rieng(anh, f"⚠️ Em không nhắn riêng được cho {nhac_viec.TEN_CHAM_DIEM} để nhắc chấm điểm "
                                  f"— anh nhắc giúp em nha.")
+        elif viec == "ngu_thi":
+            # (08/12/2026) 22h30 nhắc Thi đi ngủ sớm — chỉ nhắn, không chờ trả lời, không báo anh
+            uid_thi = storage.get_user_id_da_dang_ky(nhac_viec.TEN_CHAM_DIEM)
+            ok = _nhan_rieng(uid_thi, nhac_viec.tin_ngu_thi()) if uid_thi else False
+            print(f"[NHAC-VIEC] nhac Thi di ngu: {'OK' if ok else 'KHONG GUI DUOC'}")
         elif viec == "bao_21h":
             ds = nhac_viec.chua_xac_nhan_can_bao(ngay)
             if ds:
