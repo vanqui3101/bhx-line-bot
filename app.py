@@ -1165,9 +1165,11 @@ if BAT_NHAC_TU_DONG:
 scheduler.add_job(lambda: _lich_ban_kiem_tra(),
                    CronTrigger(minute="*/5", timezone=_TZ_VN_SCHEDULER),
                    misfire_grace_time=240, coalesce=True, max_instances=1)
-# (04/12/2026) NHẮC VIỆC NHẮN RIÊNG — (05/12 đổi giờ) 16h nhắc Thi chấm điểm, 18h NVĐD, 19h chấm điểm
-# (anh + Thi lần 2), 19h30 NVĐD lần 2, 21h báo anh ai chưa xác nhận
-for _gio_nv, _phut_nv, _viec_nv in ((16, 0, "cham_diem_thi"), (18, 0, "nvdd_1"), (19, 0, "cham_diem"),
+# (04/12/2026) NHẮC VIỆC NHẮN RIÊNG — 18h NVĐD, 19h chấm điểm (anh + Thi), 19h30 NVĐD lần 2,
+# 21h báo anh ai chưa xác nhận
+# (08/12/2026) Thi đổi thành 10h + 17h + 19h (trước là 16h + 19h)
+for _gio_nv, _phut_nv, _viec_nv in ((10, 0, "cham_diem_thi_10"), (17, 0, "cham_diem_thi_17"),
+                                    (18, 0, "nvdd_1"), (19, 0, "cham_diem"),
                                     (19, 30, "nvdd_2"), (21, 0, "bao_21h")):
     scheduler.add_job((lambda v: (lambda: _nhac_viec_chay(v)))(_viec_nv),
                        CronTrigger(hour=_gio_nv, minute=_phut_nv, timezone=_TZ_VN_SCHEDULER),
@@ -1826,8 +1828,8 @@ def _nhac_viec_chay(viec):
                                      f"— có thể bạn chưa kết bạn với bot. Anh nhắc giúp em nha.")
             else:
                 _nhan_rieng(anh, nhac_viec.tin_nvdd_anh(ngay, lan, nhac_viec.ly_do_nhac_anh(pl)))
-        elif viec in ("cham_diem", "cham_diem_thi"):
-            # 16h: chỉ nhắc Thi; 19h: nhắc anh + Thi lần 2 (Thi đã nhắn "xong" thì thôi không nhắc lại)
+        elif viec in ("cham_diem", "cham_diem_thi", "cham_diem_thi_10", "cham_diem_thi_17"):
+            # 10h, 17h: chỉ nhắc Thi; 19h: nhắc anh + Thi (Thi đã nhắn "xong" trong ngày thì thôi không nhắc lại)
             if viec == "cham_diem":
                 _nhan_rieng(anh, nhac_viec.tin_cham_diem_anh(ngay))
             uid_thi = storage.get_user_id_da_dang_ky(nhac_viec.TEN_CHAM_DIEM)

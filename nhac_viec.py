@@ -7,7 +7,7 @@ nhac_viec.py - (04/12/2026) NHẮC VIỆC NHẮN RIÊNG 1-1 (theo yêu cầu anh
      - chỉ có NVĐD ca sáng / bài phân line không có mục NVDD -> nhắc anh Quí
    Bạn được nhắc trả lời (chữ hoặc sticker) -> bot báo anh đã xác nhận; 21h chưa trả lời -> báo anh.
    Đã xác nhận trước 19h30 thì 19h30 không nhắc lại. Bắt đầu chạy từ NGAY_BAT_DAU_NVDD.
-2. CHẤM ĐIỂM SẠCH ĐẸP — nhắn riêng Thi 16h + 19h (19h không nhắc nếu Thi đã "xong"), anh Quí 19h.
+2. CHẤM ĐIỂM SẠCH ĐẸP — nhắn riêng Thi 10h + 17h + 19h (08/12 đổi; đã "xong" thì các giờ sau không nhắc), anh Quí 19h.
    Thi trả lời "xong" -> báo anh; 21h chưa thấy -> báo anh.
 (05/12/2026) Gọi anh/chị theo giới tính (lich_ban.GIOI_TINH); mỗi loại tin có nhiều câu, gửi XOAY VÒNG.
 
