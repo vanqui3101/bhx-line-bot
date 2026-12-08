@@ -252,13 +252,17 @@ MUC_TIEU_THANG = {
         # (06/12/2026 21h51) chân giò heo Đức 15 kg/ngày CỐ ĐỊNH 07–09/12, giao FRESH — sau 09/12 bỏ
         "changio": {"chi_trong_giai_doan": True,
                     "giai_doan": [{"tu": "2026-12-07", "den": "2026-12-09", "muc_tieu": 45, "mt_ngay_co_dinh": 15}]},
-        # (06/12/2026 21h28) dưa lưới tròn ruột cam 20 kg/ngày CỐ ĐỊNH 07–08/12, giao thu ngân
+        # (08/12/2026) anh Quí: dưa leo đợt 09–11/12 áp THEO LỆNH HÀNG VỀ (POS 89) + thiếu dồn sang ngày sau
+        #   (như táo): 09/12 về 14 kg (lệnh đặt gấp 2, đặt 05/12), 10/12 về 2 kg, 11/12 không có lệnh
+        "dualeo": {"chi_trong_giai_doan": True,
+                   "giai_doan": [{"tu": "2026-12-09", "den": "2026-12-11", "muc_tieu": 16,
+                                  "lich_ngay": {"2026-12-09": 14, "2026-12-10": 2}}]},
+        # (06/12/2026 21h28) dưa lưới tròn ruột cam 20 kg/ngày CỐ ĐỊNH 07–08/12, giao thu ngân (08/12: hết 08/12 bỏ)
         "dualuoi": {"chi_trong_giai_doan": True,
                     "giai_doan": [{"tu": "2026-12-07", "den": "2026-12-08", "muc_tieu": 40, "mt_ngay_co_dinh": 20}]},
         **{k: {"chi_trong_giai_doan": True, "san_ngay": math.ceil(dat * he_so - 1e-9),
                "giai_doan": [{"tu": tu, "den": den, "muc_tieu": math.ceil(dat * he_so - 1e-9) * so_ngay}]}
            for k, dat, he_so, tu, den, so_ngay in (
-               ("dualeo", 4.6, 1, "2026-12-09", "2026-12-11", 3),   # chu kỳ 1 · dưa leo -> 5 kg/ngày
                ("muop", 2.8, 3, "2026-12-12", "2026-12-15", 4),     # chu kỳ 2 · mướp hương 3kg x3 -> 9 kg/ngày
                ("chanh", 0.9, 3, "2026-12-16", "2026-12-18", 3),    # chu kỳ 2 · chanh không hạt 1kg x3 -> 3 kg/ngày
                ("bap", 39, 1.5, "2026-12-19", "2026-12-22", 4),     # chu kỳ 3 · bắp Mỹ x1,5 = 59 trái/ngày
