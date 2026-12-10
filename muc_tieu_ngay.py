@@ -50,7 +50,7 @@ TEN_NHAN_VIEN = ["Mi", "Quyên", "Sang", "Thi", "Ánh", "Linh", "Tiền", "Son"]
 # (06/12/2026) T12: từ 07/12 bỏ tồn kho dài hạn, thêm MIẾN TƯƠI 20 gói/ngày (tính riêng với nấm) — giao thu ngân
 # (06/12/2026 21h28) + dưa lưới tròn ruột cam 20 kg/ngày 07–08/12 (thu ngân)
 MUC_THU_NGAN = ["sk", "dm", "snack", "bt", "banh", "trung", "bido", "dualuoi", "dualeo", "muop", "chanh", "bap", "bixanh",
-                "tao", "nam", "mien", "celano", "c2", "ng888", "tkdh", "kdr"]
+                "tao", "quyt", "nam", "mien", "celano", "c2", "ng888", "tkdh", "kdr"]
 # (23/11/2026) Fresh từ 24/11 chỉ bán RAU LÁ gói 500g/300g (min 40 gói/ngày); cá/trứng/heo đã ngưng
 # (30/11/2026) T12: + Thịt (kg, cả ngành thịt) thi đua sản lượng — giao Fresh
 # (06/12/2026 21h51) + chân giò heo Đức 15 kg/ngày 07–09/12 (Fresh)
@@ -76,6 +76,9 @@ MUC = {
     "kdr": {"ten": "Kem đánh răng", "don_vi": "tuýp", "vai_tro": "thu_ngan", "truong": "kdr_ps_tuyp", "nguyen": True},
     # (20/11/2026) Táo cherry hộp 500gr (mã SP 1232854000547 / Model 2409000859) — đếm số hộp
     "tao": {"ten": "Táo", "don_vi": "hộp", "vai_tro": "thu_ngan", "truong": "tao_cherry_hop", "nguyen": True},
+    # (10/12/2026) quýt giống Úc TÚI 800g (mã 1232854000613) — đếm túi trả tiền
+    "quyt": {"ten": "Quýt Úc 800g", "don_vi": "túi", "vai_tro": "thu_ngan", "truong": "rau_x2.1232854000613",
+             "nguyen": True},
     # (21/11/2026) chỉ tính gói khách trả tiền (M5T5 tính 5, M2T1 tính 2), không tính gói tặng
     "snack": {"ten": "Snack M5T5", "don_vi": "gói", "vai_tro": "thu_ngan", "truong": "snack_m5t5_goi", "nguyen": True},
     "banh": {"ten": "Bánh M2T1", "don_vi": "gói", "vai_tro": "thu_ngan", "truong": "banh_m2t1_goi", "nguyen": True},
@@ -124,7 +127,7 @@ def vai_tro_muc(key, cfg_thang=None):
 #      MT ngày = (59,48tr - đã bán từ 01/11 tới hết hôm qua) / số ngày còn lại tính cả hôm nay; bán dư thì ngày sau giảm.
 NHAN_NGAN = {"sk": "sữa khô", "celano": "Celano", "dm": "đông mát", "hmp": "hóa mỹ phẩm", "c2": "C2", "ng888": "888",
              "ca": "cá", "trung": "trứng", "heo": "heo C.P", "nam": "nấm", "mien": "miến tươi", "kdr": "kem đánh răng",
-             "tao": "táo", "snack": "snack M5T5", "banh": "bánh M2T1",  # (02/12) táo T12 là Nam Phi -> ghi chung "táo"
+             "tao": "táo", "quyt": "quýt", "snack": "snack M5T5", "banh": "bánh M2T1",  # (02/12) táo T12 là Nam Phi -> ghi chung "táo"
              "bap": "bắp Mỹ", "bt": "bánh tươi 1+1",
              "rau": "rau lá", "tkdh": "tồn kho dài hạn", "thit": "thịt",
              "bido": "bí đỏ hồ lô", "dualeo": "dưa leo", "muop": "mướp hương", "chanh": "chanh không hạt",
@@ -230,6 +233,13 @@ MUC_TIEU_THANG = {
                                "truong": "tao_nam_phi_hop",
                                "lich_ngay": {"2026-12-02": 10, "2026-12-03": 15, "2026-12-04": 10, "2026-12-05": 15,
                                              "2026-12-06": 10, "2026-12-07": 15}}]},
+        # (10/12/2026) anh Quí: quýt giống Úc túi 800g 11–16/12, giao THU NGÂN, mục tiêu ngày THEO LỆNH HÀNG VỀ (POS 89)
+        #   + thiếu dồn sang ngày sau (như táo): 11/12: 16 · 12/12: 12 · 13/12: 16 · 14/12: 12 túi; 15–16/12 chưa có
+        #   lệnh (để 0, chỉ dồn thiếu) — có lệnh thì cập nhật. (10/12 về 12 túi nhưng anh chốt bắt đầu tính từ 11/12)
+        "quyt": {"chi_trong_giai_doan": True,
+                 "giai_doan": [{"tu": "2026-12-11", "den": "2026-12-16", "muc_tieu": 56,
+                                "lich_ngay": {"2026-12-11": 16, "2026-12-12": 12, "2026-12-13": 16,
+                                              "2026-12-14": 12}}]},
         # Hổ báo: tri ân bánh tươi mua 1 tặng 1 thứ Ba 01/12 — 100 suất = 100 gói trả tiền
         "bt": {"chi_trong_giai_doan": True,
                "giai_doan": [{"tu": "2026-12-01", "den": "2026-12-01", "muc_tieu": 100}]},
@@ -636,6 +646,7 @@ _TU_KHOA = [
     ("kdr", r"kem\s*danh\s*rang|(?<![a-z0-9])kdr(?![a-z0-9])|(?<![a-z0-9])p\s?/\s?s(?![a-z0-9])|(?<![a-z0-9/])ps(?![a-z0-9])"),
     # (02/12/2026) "táo Nam Phi 500g 3 hộp": quy cách 500g là TÊN hàng, không phải số bán -> gộp vào từ khoá
     #   (trước đây bot đọc thành 500 hộp). Chỉ gộp số 3–4 chữ số + g/gr/gram (không gộp "2kg", "5 gói").
+    ("quyt", r"(?<![a-z0-9])quyt(?:\s*uc)?(?![a-z0-9])"),  # (10/12/2026)
     ("tao", r"(?:tao\s*cherry|cherry|tao\s*nam\s*phi|(?<![a-z0-9])tao(?![a-z0-9]))"
             r"(?:\s*(?:hop\s*)?[1-9]\d{2,3}\s*(?:gram|gam|gr|g)(?![a-z0-9]))?"),
     # (29/11/2026) tồn kho dài hạn (báo "tkdh 30", "tồn kho 30", "nutri 12")

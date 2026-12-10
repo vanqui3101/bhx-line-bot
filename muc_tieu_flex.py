@@ -145,6 +145,7 @@ _RAU_X2_GHI = {  # (03/12/2026) ghi rõ đúng mã được tính để các b�
     "bixanh": "Bí xanh: tính theo kg",
     "dualuoi": "Dưa lưới: CHỈ tính dưa lưới tròn ruột cam cân kg · KHÔNG tính dưa lưới Hoàng Kim",
     "changio": "Chân giò heo Đức: CHỈ tính chân giò heo (Đức) cân kg · KHÔNG tính chân giò heo C.P",
+    "quyt": "Quýt: CHỈ tính quýt giống Úc TÚI 800g (tính theo túi)",
 }
 
 

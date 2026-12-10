@@ -152,6 +152,10 @@ MUC_TIEU_THANG = {
             {"key": "tao", "ten": "Táo Nam Phi 500g (hộp)", "truong": "tao_nam_phi_hop", "don_vi": "hop", "muc_tieu": 0,
              "cho": "thu_ngan", "chi_trong_giai_doan": True,
              "giai_doan": [dict(_T12["tao"]["giai_doan"][0], nhan="02–07/12 · theo lịch hàng về 10/15 hộp")]},
+            # (10/12/2026) quýt giống Úc túi 800g 11–16/12 theo lệnh hàng về
+            {"key": "quyt", "ten": "Quýt Úc 800g (túi)", "truong": "rau_x2.1232854000613", "don_vi": "tui", "muc_tieu": 0,
+             "cho": "thu_ngan", "chi_trong_giai_doan": True,
+             "giai_doan": [dict(_T12["quyt"]["giai_doan"][0], nhan="11–16/12 · theo lệnh hàng về")]},
             {"key": "tkdh", "ten": "Tồn kho dài hạn (sp)", "truong": "tkdh_ban_tong", "don_vi": "sp",
              "muc_tieu": _T12["tkdh"]["muc_tieu"], "cho": "thu_ngan", "ngung_tu": "2026-12-07"},  # (06/12) bỏ từ 07/12
             # (06/12/2026) miến tươi tính riêng với nấm: 20 gói/ngày cố định 07–31/12
