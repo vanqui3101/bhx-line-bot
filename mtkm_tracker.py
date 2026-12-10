@@ -169,7 +169,9 @@ MUC_TIEU_THANG = {
             {"key": "snack", "ten": "Snack M5T5 (gói)", "truong": "snack_m5t5_goi", "don_vi": "goi", "muc_tieu": 0,
              "cho": "thu_ngan", "chi_trong_giai_doan": True,
              "giai_doan": [{"tu": "2026-12-06", "den": "2026-12-06", "muc_tieu": _T12["snack"]["giai_doan"][0]["muc_tieu"],
-                            "nhan": "Snack Oishi CN 06/12 · 90% tồn 369 gói"}]},
+                            "nhan": "Snack Oishi CN 06/12 · 90% tồn 369 gói"},
+                           {"tu": "2026-12-13", "den": "2026-12-13", "muc_tieu": _T12["snack"]["giai_doan"][1]["muc_tieu"],
+                            "nhan": "Snack Oishi/Ostar/Swing CN 13/12 · 90% tồn"}]},
         ],
     },
 }

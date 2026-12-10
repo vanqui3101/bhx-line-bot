@@ -246,7 +246,11 @@ MUC_TIEU_THANG = {
         # (06/12/2026) Snack CN 06/12 Oishi 12k mua 5 tặng 5: tồn 6h05 sáng 06/12 = 369 gói (13 mã). anh Quí chốt
         #   mục tiêu = 90% tồn ra khỏi kệ = 332 gói, mua 5 tặng 5 nên TRẢ TIỀN 166 gói (≈ 33 suất) — giao thu ngân
         "snack": {"chi_trong_giai_doan": True,
-                  "giai_doan": [{"tu": "2026-12-06", "den": "2026-12-06", "muc_tieu": 166}]},
+                  "giai_doan": [{"tu": "2026-12-06", "den": "2026-12-06", "muc_tieu": 166},
+                                # (10/12/2026) CN 13/12 snack Oishi/Ostar/Swing 12k M5T5, 20 mã — mục tiêu = 90% tồn ra
+                                #   khỏi kệ, trả tiền 1/2. TẠM theo tồn 17h30 10/12 = 308 gói -> 277 ra kệ = 139 gói trả
+                                #   tiền; tối thứ Bảy 12/12 lấy lại tồn rồi chốt số cuối (trước khi anh đăng phân line)
+                                {"tu": "2026-12-13", "den": "2026-12-13", "muc_tieu": 139}]},
         # (03/12/2026) ĐẶT HÀNG GẤP 2 SỨC BÁN · 6 MÃ RAU CỦ · 3 CHU KỲ (file miền RSM anh Hoàng, sức bán TB 21–30/11,
         #   POS 3624). anh Quí chốt: mục tiêu ngày = cột "Đặt/ngày" của 8363, giao THU NGÂN (chỉ thu ngân),
         #   mỗi mã chỉ chạy đúng ngày bán, hết đợt thì tự ẩn (phần còn thiếu bỏ, không chuyển sang mã sau).
@@ -654,7 +658,7 @@ _TU_KHOA = [
     # (06/12/2026) miến tươi ("miến 5 gói", "miến tươi 3", "mien 4")
     ("mien", r"(?<![a-z0-9])mien(?:\s*tuoi)?(?![a-z0-9])"),
     # (21/11/2026) snack đại tiệc + bánh M2T1 (không bắt "bánh tươi" — chương trình khác)
-    ("snack", r"snack|bim\s*bim|(?<![a-z0-9])m5t5(?![a-z0-9])|o\s*'?\s*star|karamucho|swing|oishi"),  # (29/11) + oishi
+    ("snack", r"snack|bim\s*bim|(?<![a-z0-9])m5t5(?![a-z0-9])|o\s*'?\s*star|karamucho|swing|oishi|masita|marine\s*boy"),  # (29/11) + oishi
     ("rau", r"rau\s*la|(?<![a-z0-9])rau(?![a-z0-9])(?!\s*cau)"),
     ("bt", r"banh\s*tuoi|(?<![a-z0-9])bt(?![a-z0-9])|(?<![a-z0-9])m1t1(?![a-z0-9])"),
     ("bap", r"bap\s*my|(?<![a-z0-9])bap(?![a-z0-9])"),
