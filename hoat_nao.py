@@ -18,7 +18,11 @@ DOT = {"tu": "2026-12-05", "den": "2026-12-06"}
 # (11/12/2026) anh Quí: hoạt náo chạy lại 12–13/12 (T7 + CN), giữ Y NHƯ đợt 05–06/12 (Gói 2, 17 mã, mục tiêu từng mã,
 #   bạn hoạt náo 40tr/ngày) -> danh sách các đợt
 # (11/12/2026 16h30) anh Quí: đợt 12–13/12 mục tiêu doanh thu bạn hoạt náo 15tr/ngày (đợt 05–06/12 giữ 40tr)
-CAC_DOT = [dict(DOT, mt_ngay=40_000_000), {"tu": "2026-12-12", "den": "2026-12-13", "mt_ngay": 15_000_000}]
+# (11/12/2026 16h34) anh Quí: bảng đợt 12–13/12 gọn lại — bỏ các mã đợt trước không bán được, chỉ giữ mì, bia, nước
+#   (C2, bỏ nước suối), dầu ăn, nước rửa chén, 888, Đầu Bếp tôm, giấy rút Lency
+CAC_DOT = [dict(DOT, mt_ngay=40_000_000),
+           {"tu": "2026-12-12", "den": "2026-12-13", "mt_ngay": 15_000_000,
+            "ma": ["haohao", "tiger", "heineken", "c2", "meizan", "sieusach", "surf", "ng888", "daubep", "lency"]}]
 
 # key, tên hiện, đơn vị, mục tiêu/ngày, deal, mẫu tên POS (chữ HOA, có dấu)
 SAN_PHAM = [
@@ -47,7 +51,13 @@ SAN_PHAM = [
     # (04/12/2026 22h16) anh Quí thêm: mì Hảo Hảo tôm chua cay THÙNG 30 gói — đếm THÙNG (gói lẻ không tính)
     ("haohao", "Mì Hảo Hảo tôm chua cay 75g thùng 30", "thùng", 30, "119.000đ / thùng",
      r"MÌ HẢO HẢO TÔM CHUA CAY 75\s*G\s*TH\s*30"),
+    # (11/12/2026) đợt 12–13/12 thêm bia + nước theo poster hoạt náo — tính THÙNG 24 (lon/chai lẻ, lốc 6 cộng dồn
+    #   cả ngày, đủ 24 tính 1 thùng); anh chưa giao mục tiêu -> chỉ đếm số bán
+    ("tiger", "Bia Tiger bạc lon 250ml", "thùng", None, "Thùng 24 lon", r"BIA TIGER BẠC LON 250\s*ML"),
+    ("heineken", "Bia Heineken Silver lon 250ml", "thùng", None, "Thùng 24 lon", r"HEINEKEN SILVER LON 250\s*ML"),
+    ("c2", "Trà xanh C2 chanh 225ml", "thùng", None, "Giảm 10.000đ khi mua 2 thùng", r"C2 VỊ CHANH CHAI 225\s*ML"),
 ]
+QUY_THUNG = {"tiger": 24, "heineken": 24, "c2": 24}  # (11/12/2026) đếm lon/chai rồi đổi ra thùng (phần lẻ bỏ)
 KHONG_QUY_DOI = {"haohao"}  # mã tính theo thùng: 1 thùng = 1 (không nhân 30)
 # (04/12/2026 22h20) anh Quí: Hảo Hảo bán GÓI LẺ thì cộng gói cả ngày, đủ 20 gói tính 1 thùng (20 -> 1, 40 -> 2,
 #   55 -> 2, dưới 20 không tính). POS 76 chỉ có tổng gói/ngày nên tính theo tổng ngày.
@@ -69,7 +79,8 @@ _MAU = [(k, re.compile(p)) for k, _t, _dv, _mt, _deal, p in SAN_PHAM]
 TEN_NGAN = {"hura_hd": "Hura hạt dẻ", "hura_hs": "Hura hạt sen", "cf_muoi": "CF muối", "cf_suada": "CF sữa đá",
             "janbee": "Janbee", "omo": "OMO", "sieusach": "Siêu Sạch", "orion": "Orion Phúc 2",
             "neptune": "Gạo Neptune", "st25hs": "Gạo ST25 hương sữa", "meizan": "Meizan", "daubep": "Đầu Bếp",
-            "thuanphat": "Thuận Phát", "lency": "Lency", "surf": "Surf", "ng888": "888", "haohao": "Mì Hảo Hảo"}
+            "thuanphat": "Thuận Phát", "lency": "Lency", "surf": "Surf", "ng888": "888", "haohao": "Mì Hảo Hảo",
+            "tiger": "Tiger bạc", "heineken": "Heineken Silver", "c2": "C2 chanh"}
 _DV_NHIEU = ("THÙNG", "LỐC", "COMBO")  # đơn vị gộp nhiều cái -> nhân theo số trong tên (TH10, LỐC 4, COMBO 2)
 
 
@@ -108,7 +119,11 @@ def chot_ngay(ban, tien_ma):
         if thung:
             ban["haohao"] = ban.get("haohao", 0.0) + thung
             tien_ma["haohao"] = tien_ma.get("haohao", 0.0) + tien_goi * (thung * GOI_MOT_THUNG / goi)
-    return {k: round(v, 3) for k, v in ban.items()}, round(sum(tien_ma.values()))
+    for k, n in QUY_THUNG.items():  # (11/12/2026) bia/C2: lon -> thùng (đủ 24 mới tính 1), doanh thu giữ đủ
+        if k in ban:
+            ban[k] = float(int(ban[k] // n))
+    return ({k: round(v, 3) for k, v in ban.items()}, round(sum(tien_ma.values())),
+            {k: round(v) for k, v in tien_ma.items()})
 
 
 def ban_hoat_nao_tu_phan_line(pl):
@@ -120,6 +135,10 @@ def ban_hoat_nao_tu_phan_line(pl):
         if t and t not in ten:
             ten.append(t)
     return ten
+
+
+def dot_cua(ngay_str):
+    return next((d for d in CAC_DOT if d["tu"] <= (ngay_str or "") <= d["den"]), None)
 
 
 def co_hoat_nao(ngay_str):
@@ -142,12 +161,21 @@ def tinh(ngay_str):
     co_so = bool(payload) and isinstance(payload.get("hoat_nao"), dict)
     ban = (payload or {}).get("hoat_nao") or {}
     dong = []
+    ds_ma = (dot_cua(ngay_str) or {}).get("ma")
     for k, ten, dv, mt, deal, _p in SAN_PHAM:
+        if ds_ma is None and k in QUY_THUNG:
+            continue  # đợt cũ không có bia/C2
+        if ds_ma is not None and k not in ds_ma:
+            continue
         hn = float(ban.get(k, 0)) if co_so else None
         dong.append({"key": k, "ten": ten, "dv": dv, "mt": mt, "deal": deal, "ban": hn,
                      "pct": (hn / mt * 100) if (hn is not None and mt) else None})
     tien = float((payload or {}).get("hoat_nao_tien") or 0) if co_so else None
-    # bạn hoạt náo (bài phân line) + số bạn báo
+    tien_ma = (payload or {}).get("hoat_nao_tien_ma")
+    if co_so and ds_ma is not None and isinstance(tien_ma, dict):  # (11/12/2026) chỉ cộng các mã của đợt
+        tien = float(sum(v for k, v in tien_ma.items() if k in ds_ma))
+    if ds_ma is not None:  # giữ đúng thứ tự anh liệt kê
+        dong.sort(key=lambda x: ds_ma.index(x["key"]))    # bạn hoạt náo (bài phân line) + số bạn báo
     pl = storage.get_phan_line(ngay_str)
     bc = storage.get_bao_cao_ban_hang(ngay_str)
     ban_hn = []
@@ -177,7 +205,7 @@ def build_the(kq):
         o_ten = {"type": "box", "layout": "vertical", "flex": w[0], "contents": [
             _t(x["ten"], "xs", MTKM_GOLD_TEXT, True), _t(x["deal"], "xxs", GRAY)]}
         rows.append(_hang([o_ten,
-                           _t(f"{x['mt']} {x['dv']}", "xs", GRAY, False, "end", w[1]),
+                           _t(f"{x['mt']} {x['dv']}" if x["mt"] else f"– {x['dv']}", "xs", GRAY, False, "end", w[1]),
                            _t(so(x["ban"]), "md", mau, True, "end", w[2])], None, "4px"))
     # (04/12/2026) anh Quí: cuối bảng thêm doanh thu tổng hôm nay nhờ bán các mã này
     t = kq.get("tien")
@@ -220,8 +248,9 @@ def build_the(kq):
     ngay_txt = f"{kq['ngay'][8:10]}/{kq['ngay'][5:7]}"
     if kq["co_so"]:
         dat = sum(1 for x in kq["dong"] if (x["pct"] or 0) >= 100)
+        co_mt = sum(1 for x in kq["dong"] if x["mt"])
         chua_ban = [TEN_NGAN.get(x["key"], x["ten"]) for x in kq["dong"] if not x["ban"]]
-        dong_tt = [_t(f"Đạt {dat}/{len(kq['dong'])} mã" + (f" · số POS lúc {kq['gio']}" if kq.get("gio") else ""),
+        dong_tt = [_t(f"Đạt {dat}/{co_mt} mã có mục tiêu" + (f" · số POS lúc {kq['gio']}" if kq.get("gio") else ""),
                       "sm", CHU_XANH, True)]
         if chua_ban:
             dong_tt.append(_t("Chưa bán được: " + ", ".join(chua_ban), "xxs", RED))
@@ -230,7 +259,8 @@ def build_the(kq):
     else:
         body.append(_hop_canh_bao([f"Chưa có số bán ngày {ngay_txt} – anh nạp file POS 76 để bot cập nhật cột Đã bán"]))
     body.append(_t("Mục tiêu tính cho MỖI NGÀY hoạt náo (không dồn) · chỉ đếm hàng trả tiền, không đếm hàng "
-                   "tặng · combo/thùng/lốc quy ra từng cái · Hảo Hảo gói lẻ: đủ 20 gói tính 1 thùng · doanh thu "
+                   "tặng · combo/thùng/lốc quy ra từng cái · Hảo Hảo gói lẻ: đủ 20 gói tính 1 thùng · bia, C2 lon/chai "
+                   "lẻ: đủ 24 tính 1 thùng · doanh thu "
                    "chưa VAT theo POS · gõ HOẠT NÁO để xem số mới nhất", "xxs", GRAY, margin="md"))
     # (04/12/2026) anh Quí: tiêu đề "HOẠT NÁO NGÀY dd/mm", dưới là "Gói 2 · doanh thu kỳ vọng 80tr"
     return _bubble(f"HOẠT NÁO NGÀY {ngay_txt}/{kq['ngay'][:4]}", ["Gói 2 · doanh thu kỳ vọng 80tr"], body)

@@ -470,7 +470,8 @@ def _finish_day_payload(ngay_str, acc):
         # (03/12/2026) 6 mã rau củ x2 — số bán (trái / kg) theo mã sản phẩm
         "rau_x2": {ma: round(v, 3) for ma, v in acc["rau_x2"].items()},
         # (04/12/2026) hoạt náo 05–06/12 — 17 mã, số lượng trả tiền (đã quy combo/thùng/lốc ra từng cái)
-        **dict(zip(("hoat_nao", "hoat_nao_tien"), hoat_nao.chot_ngay(acc["hoat_nao"], acc["hoat_nao_tien_ma"]))),
+        **dict(zip(("hoat_nao", "hoat_nao_tien", "hoat_nao_tien_ma"),
+                   hoat_nao.chot_ngay(acc["hoat_nao"], acc["hoat_nao_tien_ma"]))),
         # (27/11/2026) Tồn kho dài hạn — số bán theo từng model (đơn vị lẻ)
         "tkdh_ban": acc["tkdh_ban"],
         # (29/11/2026) tổng đơn vị bán của các mã TKDH còn phải xả (bỏ mã đã xả xong, VD Coke) — mục tiêu T12
