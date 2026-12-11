@@ -2344,7 +2344,7 @@ def handle_text_message(event):
                     ngay_hn = f"{_now_vn_datetime().year}-{int(_m_hn.group(2)):02d}-{int(_m_hn.group(1)):02d}"
                 if not hoat_nao.co_hoat_nao(ngay_hn):
                     notify_text(messaging_api, event.reply_token, target_id,
-                                f"Ngày {ngay_hn[8:10]}/{ngay_hn[5:7]} không có hoạt náo anh ạ (hoạt náo chạy 05–06/12).")
+                                f"Ngày {ngay_hn[8:10]}/{ngay_hn[5:7]} không có hoạt náo anh ạ (hoạt náo chạy 05–06/12 và 12–13/12).")
                     return
                 _nap_drive_truoc_khi_tra_bang()
                 alt_hn, the_hn = hoat_nao.the_ngay(ngay_hn)

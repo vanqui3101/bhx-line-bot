@@ -15,6 +15,10 @@ import unicodedata
 
 # (tu, den) các ngày chạy — mục tiêu là MỖI NGÀY
 DOT = {"tu": "2026-12-05", "den": "2026-12-06"}
+# (11/12/2026) anh Quí: hoạt náo chạy lại 12–13/12 (T7 + CN), giữ Y NHƯ đợt 05–06/12 (Gói 2, 17 mã, mục tiêu từng mã,
+#   bạn hoạt náo 40tr/ngày) -> danh sách các đợt
+# (11/12/2026 16h30) anh Quí: đợt 12–13/12 mục tiêu doanh thu bạn hoạt náo 15tr/ngày (đợt 05–06/12 giữ 40tr)
+CAC_DOT = [dict(DOT, mt_ngay=40_000_000), {"tu": "2026-12-12", "den": "2026-12-13", "mt_ngay": 15_000_000}]
 
 # key, tên hiện, đơn vị, mục tiêu/ngày, deal, mẫu tên POS (chữ HOA, có dấu)
 SAN_PHAM = [
@@ -53,6 +57,14 @@ GOI_MOT_THUNG = 20
 #   doanh thu 40tr/ngày (80tr kỳ vọng / 2 ngày); cuối ngày bạn nhắn "hôm nay em hoạt náo được ..." (tổng doanh thu
 #   bạn bán được — bot ghi số bạn báo, không đối chiếu POS được). Chỉ ăn 2 ngày hoạt náo.
 MT_DOANH_THU_NGAY = 40_000_000
+
+
+def mt_doanh_thu_ngay(ngay_str):
+    """(11/12/2026) Mục tiêu doanh thu/ngày của bạn hoạt náo theo đợt."""
+    for d in CAC_DOT:
+        if d["tu"] <= (ngay_str or "") <= d["den"]:
+            return d.get("mt_ngay", MT_DOANH_THU_NGAY)
+    return MT_DOANH_THU_NGAY
 _MAU = [(k, re.compile(p)) for k, _t, _dv, _mt, _deal, p in SAN_PHAM]
 TEN_NGAN = {"hura_hd": "Hura hạt dẻ", "hura_hs": "Hura hạt sen", "cf_muoi": "CF muối", "cf_suada": "CF sữa đá",
             "janbee": "Janbee", "omo": "OMO", "sieusach": "Siêu Sạch", "orion": "Orion Phúc 2",
@@ -111,7 +123,7 @@ def ban_hoat_nao_tu_phan_line(pl):
 
 
 def co_hoat_nao(ngay_str):
-    return DOT["tu"] <= ngay_str <= DOT["den"]
+    return any(d["tu"] <= (ngay_str or "") <= d["den"] for d in CAC_DOT)
 
 
 def tinh(ngay_str):
@@ -141,9 +153,10 @@ def tinh(ngay_str):
     ban_hn = []
     for t in ban_hoat_nao_tu_phan_line(pl):
         bao = ((bc.get(t) or {}).get("items") or {}).get("hoatnao")
-        ban_hn.append({"ten": t, "mt": MT_DOANH_THU_NGAY, "bao": bao,
-                       "pct": (bao / MT_DOANH_THU_NGAY * 100) if bao is not None else None})
-    return {"ngay": ngay_str, "dong": dong, "co_so": co_so, "gio": gio if co_so else None, "tien": tien,
+        mt_hn = mt_doanh_thu_ngay(ngay_str)
+        ban_hn.append({"ten": t, "mt": mt_hn, "bao": bao,
+                       "pct": (bao / mt_hn * 100) if bao is not None else None})
+    return {"ngay": ngay_str, "mt_hn": mt_doanh_thu_ngay(ngay_str), "dong": dong, "co_so": co_so, "gio": gio if co_so else None, "tien": tien,
             "co_phan_line": bool(pl), "ban_hn": ban_hn}
 
 
@@ -199,8 +212,9 @@ def build_the(kq):
                        "bán được, VD 35tr2)", "xxs", GRAY, margin="sm"))
     else:
         body.append(_hop_canh_bao(["Bài phân line chưa có mục HOẠT NÁO – anh thêm dòng \"HOẠT NÁO\" + tên bạn "
-                                   "(1 bạn cả ngày, nhận đủ 40tr)" if kq["co_phan_line"] else
-                                   "Chưa có bài phân line ngày này – có mục HOẠT NÁO + tên bạn thì bot giao 40tr"]))
+                                   f"(1 bạn cả ngày, nhận đủ {kq['mt_hn'] / 1e6:g}tr)" if kq["co_phan_line"] else
+                                   f"Chưa có bài phân line ngày này – có mục HOẠT NÁO + tên bạn thì bot giao "
+                                   f"{kq['mt_hn'] / 1e6:g}tr"]))
     # 2. 17 MÃ HOẠT NÁO — số lượng theo POS
     body += [_sec(f"2. {len(kq['dong'])} MÃ HOẠT NÁO · SỐ BÁN THEO POS"), bang]
     ngay_txt = f"{kq['ngay'][8:10]}/{kq['ngay'][5:7]}"
@@ -215,7 +229,7 @@ def build_the(kq):
                      "cornerRadius": "6px", "contents": dong_tt, "margin": "md"})
     else:
         body.append(_hop_canh_bao([f"Chưa có số bán ngày {ngay_txt} – anh nạp file POS 76 để bot cập nhật cột Đã bán"]))
-    body.append(_t("Mục tiêu tính cho MỖI NGÀY 05/12 và 06/12 (không dồn) · chỉ đếm hàng trả tiền, không đếm hàng "
+    body.append(_t("Mục tiêu tính cho MỖI NGÀY hoạt náo (không dồn) · chỉ đếm hàng trả tiền, không đếm hàng "
                    "tặng · combo/thùng/lốc quy ra từng cái · Hảo Hảo gói lẻ: đủ 20 gói tính 1 thùng · doanh thu "
                    "chưa VAT theo POS · gõ HOẠT NÁO để xem số mới nhất", "xxs", GRAY, margin="md"))
     # (04/12/2026) anh Quí: tiêu đề "HOẠT NÁO NGÀY dd/mm", dưới là "Gói 2 · doanh thu kỳ vọng 80tr"
