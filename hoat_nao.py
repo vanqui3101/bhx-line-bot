@@ -52,10 +52,10 @@ SAN_PHAM = [
     ("haohao", "Mì Hảo Hảo tôm chua cay 75g thùng 30", "thùng", 30, "119.000đ / thùng",
      r"MÌ HẢO HẢO TÔM CHUA CAY 75\s*G\s*TH\s*30"),
     # (11/12/2026) đợt 12–13/12 thêm bia + nước theo poster hoạt náo — tính THÙNG 24 (lon/chai lẻ, lốc 6 cộng dồn
-    #   cả ngày, đủ 24 tính 1 thùng); anh chưa giao mục tiêu -> chỉ đếm số bán
-    ("tiger", "Bia Tiger bạc lon 250ml", "thùng", None, "Thùng 24 lon", r"BIA TIGER BẠC LON 250\s*ML"),
-    ("heineken", "Bia Heineken Silver lon 250ml", "thùng", None, "Thùng 24 lon", r"HEINEKEN SILVER LON 250\s*ML"),
-    ("c2", "Trà xanh C2 chanh 225ml", "thùng", None, "Giảm 10.000đ khi mua 2 thùng", r"C2 VỊ CHANH CHAI 225\s*ML"),
+    #   cả ngày, đủ 24 tính 1 thùng); (11/12 16h50) anh Quí giao mỗi loại 10 thùng/ngày
+    ("tiger", "Bia Tiger bạc lon 250ml", "thùng", 10, "Thùng 24 lon", r"BIA TIGER BẠC LON 250\s*ML"),
+    ("heineken", "Bia Heineken Silver lon 250ml", "thùng", 10, "Thùng 24 lon", r"HEINEKEN SILVER LON 250\s*ML"),
+    ("c2", "Trà xanh C2 chanh 225ml", "thùng", 10, "Giảm 10.000đ khi mua 2 thùng", r"C2 VỊ CHANH CHAI 225\s*ML"),
 ]
 QUY_THUNG = {"tiger": 24, "heineken": 24, "c2": 24}  # (11/12/2026) đếm lon/chai rồi đổi ra thùng (phần lẻ bỏ)
 KHONG_QUY_DOI = {"haohao"}  # mã tính theo thùng: 1 thùng = 1 (không nhân 30)
