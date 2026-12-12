@@ -26,6 +26,7 @@ from datetime import datetime, timedelta
 
 import storage
 from muc_tieu_ngay import MUC_TIEU_THANG as _MTN_THANG  # (29/11/2026) dùng chung số mục tiêu T12
+from muc_tieu_ngay import MUC as _MTN_MUC  # (12/12/2026) mã/trường + vai trò các mục rau củ theo mã
 
 _T12 = _MTN_THANG["2026-12"]
 
@@ -140,6 +141,21 @@ MUC_TIEU_THANG = {
              "muc_tieu": _T12["nam"]["muc_tieu"], "cho": "thu_ngan"},
             {"key": "c2", "ten": "C2 (lốc)", "truong": "c2_loc", "don_vi": "loc",
              "muc_tieu": _T12["c2"]["muc_tieu"], "cho": "thu_ngan", "ngung_tu": "2026-12-01"},  # (30/11) tạm tắt
+            # (12/12/2026) anh Quí: phân mục tiêu có mướp hương mà bảng MTKM không có -> thêm đủ các mục rau củ
+            #   theo mã (số lấy chung từ muc_tieu_ngay, đổi bên đó thì bảng này tự đổi theo; kg làm tròn lên như thẻ ngày)
+            *[{"key": k, "ten": ten, "truong": _MTN_MUC[k]["truong"], "don_vi": dv, "muc_tieu": 0,
+               "cho": _MTN_MUC[k]["vai_tro"], "chi_trong_giai_doan": True, "nguyen": True,
+               "san_ngay": _T12[k].get("san_ngay"),
+               "giai_doan": [dict(g, nhan=nh) for g, nh in zip(_T12[k]["giai_doan"], nhan)]}
+              for k, ten, dv, nhan in (
+                  ("bido", "Bí đỏ hồ lô (kg)", "kg", ("06/12 · 6 kg", "07–08/12 · 10 kg/ngày")),
+                  ("dualuoi", "Dưa lưới ruột cam (kg)", "kg", ("07–08/12 · 20 kg/ngày",)),
+                  ("changio", "Chân giò heo Đức (kg)", "kg", ("07–09/12 · 15 kg/ngày",)),
+                  ("dualeo", "Dưa leo (kg)", "kg", ("09–11/12 · theo lệnh hàng về",)),
+                  ("muop", "Mướp hương (kg)", "kg", ("12–15/12 · theo lệnh hàng về",)),
+                  ("chanh", "Chanh không hạt (kg)", "kg", ("16–18/12",)),
+                  ("bixanh", "Bí xanh (kg)", "kg", ("23–25/12",)),
+              )],
             {"key": "ng888", "ten": "888 (túi)", "truong": "nuoc_giat_888.sl", "don_vi": "tui",
              "muc_tieu": _T12["ng888"]["muc_tieu"], "cho": "thu_ngan",
              # (06/12/2026) từ 07/12 cố định 10 túi/ngày
@@ -156,6 +172,10 @@ MUC_TIEU_THANG = {
             {"key": "quyt", "ten": "Quýt Úc 800g (túi)", "truong": "rau_x2.1232854000613", "don_vi": "tui", "muc_tieu": 0,
              "cho": "thu_ngan", "chi_trong_giai_doan": True,
              "giai_doan": [dict(_T12["quyt"]["giai_doan"][0], nhan="11–16/12 · theo lệnh hàng về")]},
+            # (12/12/2026) bắp Mỹ 19–22/12 (cùng số với phân mục tiêu)
+            {"key": "bap", "ten": "Bắp Mỹ (trái)", "truong": _MTN_MUC["bap"]["truong"], "don_vi": "trai", "muc_tieu": 0,
+             "cho": "thu_ngan", "chi_trong_giai_doan": True, "nguyen": True, "san_ngay": _T12["bap"].get("san_ngay"),
+             "giai_doan": [dict(_T12["bap"]["giai_doan"][0], nhan="19–22/12")]},
             {"key": "tkdh", "ten": "Tồn kho dài hạn (sp)", "truong": "tkdh_ban_tong", "don_vi": "sp",
              "muc_tieu": _T12["tkdh"]["muc_tieu"], "cho": "thu_ngan", "ngung_tu": "2026-12-07"},  # (06/12) bỏ từ 07/12
             # (06/12/2026) miến tươi tính riêng với nấm: 20 gói/ngày cố định 07–31/12
@@ -315,19 +335,19 @@ def tinh_mtkm(ngay_bc_str):
         else:
             mt_ngay = _mt_ngay(dong["muc_tieu"], tn, dau_thang, cuoi_thang, ngay_bc)
             nhan_gd = None
-        # (20/11/2026) mức sàn mỗi ngày (C2 20 lốc, táo cherry 12 hộp)
-        if dong.get("san_ngay") and ngay_bc >= _d(dong.get("san_tu") or "2000-01-01"):
-            mt_ngay = max(mt_ngay, dong["san_ngay"])
         # (21/11/2026) mục tiêu cố định mỗi ngày trong giai đoạn (Bắp Mỹ 60 trái)
-        if gd and dong.get("mt_ngay_co_dinh"):
-            mt_ngay = dong["mt_ngay_co_dinh"]
+        if gd and (gd.get("mt_ngay_co_dinh") or dong.get("mt_ngay_co_dinh")):
+            mt_ngay = gd.get("mt_ngay_co_dinh") or dong["mt_ngay_co_dinh"]  # (12/12/2026) cố định riêng từng giai đoạn (bí đỏ 07–08/12)
         # (29/11/2026) theo lịch hàng về (táo Nam Phi): hàng về hôm nay + phần còn thiếu các ngày trước
         if gd and gd.get("lich_ngay"):
             lich = {_d(k): v for k, v in gd["lich_ngay"].items()}
             can_truoc = sum(v for dd, v in lich.items() if dd < ngay_bc)
             da_ban = sum(v for dd, v in tn.items() if _d(gd["tu"]) <= dd < ngay_bc)
             mt_ngay = lich.get(ngay_bc, 0) + max(can_truoc - da_ban, 0)
-        if dong["don_vi"] in ("tui", "loc", "vi", "tuyp", "hop", "goi", "trai", "sp"):
+        # (20/11/2026) mức sàn mỗi ngày (C2 20 lốc, táo cherry 12 hộp) — (12/12) xét SAU cố định/lịch như thẻ ngày
+        if dong.get("san_ngay") and ngay_bc >= _d(dong.get("san_tu") or "2000-01-01"):
+            mt_ngay = max(mt_ngay, dong["san_ngay"])
+        if dong["don_vi"] in ("tui", "loc", "vi", "tuyp", "hop", "goi", "trai", "sp") or dong.get("nguyen"):
             mt_ngay = math.ceil(mt_ngay - 1e-9)
         hom_nay = tn.get(ngay_bc, 0.0)
         luy_ke = sum(v for dd, v in tn.items() if dd <= ngay_bc)

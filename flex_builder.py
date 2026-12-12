@@ -628,7 +628,7 @@ def build_category_flex_message(ngay, ten_st, payload, kq=None, gio=None):
         body.append({"type": "text", "text": "Chưa có mục tiêu MTKM cho tháng này.", "size": "sm",
                      "color": GRAY, "margin": "md", "wrap": True})
 
-    ghi = ["Đơn vị: triệu đồng (heo: kg, trứng: vỉ, C2 và Celano: lốc, táo: hộp, snack/bánh: gói trả tiền, bắp Mỹ: trái, 888: túi) · MT ngày đã dồn phần thiếu · "
+    ghi = ["Đơn vị: triệu đồng (thịt, rau củ: kg, trứng: vỉ, C2 và Celano: lốc, táo: hộp, snack/bánh/miến: gói trả tiền, bắp Mỹ: trái, 888, quýt: túi) · MT ngày đã dồn phần thiếu · "
            "Mục thi đua tuần (Celano có thạch 3 mã mè đen, đậu xanh, cốm dừa): % tháng là % của cả tuần thi đua"]
     ghi_do = list(kq.get("ghi_chu") or [])
     if kq.get("ngay_thieu"):
