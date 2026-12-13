@@ -153,6 +153,7 @@ MUC_TIEU_THANG = {
                   ("changio", "Chân giò heo Đức (kg)", "kg", ("07–09/12 · 15 kg/ngày",)),
                   ("dualeo", "Dưa leo (kg)", "kg", ("09–11/12 · theo lệnh hàng về",)),
                   ("muop", "Mướp hương (kg)", "kg", ("12–15/12 · theo lệnh hàng về",)),
+                  ("quytkg", "Quýt giống Úc (kg)", "kg", ("17–19/12 · theo hàng về (thùng 9kg)",)),
                   ("chanh", "Chanh không hạt (kg)", "kg", ("16–18/12",)),
                   ("bixanh", "Bí xanh (kg)", "kg", ("23–25/12",)),
               )],

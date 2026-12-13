@@ -221,6 +221,9 @@ RAU_X2_MA = ("1233020000251", "2701122051100", "2701122050100", "2701122049400",
 
 # (29/11/2026) Táo Nam Phi giòn ngọt HỘP 500gr (mã mới, về từ 02/12) — dò theo tên, bỏ túi 1kg
 TAO_NAM_PHI_500_RE = re.compile(r"TÁO\s+NAM\s+PHI.*500\s*G")
+# (14/12/2026) quýt giống Úc BÁN KG (về thùng 9kg, thưởng bán 17–19/12) — đếm theo TÊN + đơn vị Kg vì chưa có mã;
+#   KHÔNG tính quýt túi 800g (mục "quyt" riêng)
+QUYT_UC_KG_RE = re.compile(r"QUÝT\b.*\bÚC\b")
 TRUNG_GA_H10_RE = re.compile(r"TRỨNG\s+GÀ\s+HỘP\s*10(?!\d)")
 
 # (23/11/2026) TRI ÂN BÁNH TƯƠI — MUA 1 TẶNG 1 (thứ 3 hằng tuần) — 27 Model trong file "Danh sách bánh tươi KM 1+1".
@@ -391,6 +394,7 @@ def _empty_day_acc():
         "banh_tuoi_goi": 0.0,
         "rau_la_goi": 0.0,
         "rau_x2": {ma: 0.0 for ma in RAU_X2_MA},
+        "quyt_uc_kg": 0.0,  # (14/12/2026) quýt giống Úc bán kg
         "hoat_nao": {},  # (04/12/2026) hoạt náo 05–06/12: số bán trả tiền theo mã (hoat_nao.py)
         "hoat_nao_tien_ma": {},  # (04/12/2026) doanh thu (chưa VAT) từng mã hoạt náo
         "tkdh_ban": {},
@@ -469,6 +473,8 @@ def _finish_day_payload(ngay_str, acc):
         "rau_la_goi": acc["rau_la_goi"],
         # (03/12/2026) 6 mã rau củ x2 — số bán (trái / kg) theo mã sản phẩm
         "rau_x2": {ma: round(v, 3) for ma, v in acc["rau_x2"].items()},
+        # (14/12/2026) quýt giống Úc bán kg (thùng 9kg) — số kg trả tiền
+        "quyt_uc_kg": round(acc["quyt_uc_kg"], 3),
         # (04/12/2026) hoạt náo 05–06/12 — 17 mã, số lượng trả tiền (đã quy combo/thùng/lốc ra từng cái)
         **dict(zip(("hoat_nao", "hoat_nao_tien", "hoat_nao_tien_ma"),
                    hoat_nao.chot_ngay(acc["hoat_nao"], acc["hoat_nao_tien_ma"]))),
@@ -644,6 +650,11 @@ def read_category_rows_by_date(input_path):
         # ---- (29/11/2026) TÁO NAM PHI HỘP 500GR -> số hộp trả tiền ----
         if not la_tang and TAO_NAM_PHI_500_RE.search(unicodedata.normalize("NFC", ten_sp_upper)):
             acc["tao_nam_phi_hop"] += sl_thuc_xuat
+        # ---- (14/12/2026) QUÝT GIỐNG ÚC BÁN KG -> số kg (không tính túi 800g) ----
+        if (not la_tang and unicodedata.normalize("NFC", str(cell("don_vi") or "")).strip().upper() == "KG"
+                and "TÚI" not in unicodedata.normalize("NFC", ten_sp_upper)
+                and QUYT_UC_KG_RE.search(unicodedata.normalize("NFC", ten_sp_upper))):
+            acc["quyt_uc_kg"] += sl_thuc_xuat
         # ---- (04/12/2026) HOẠT NÁO 05–06/12: 17 mã, đếm theo tên, chỉ hàng trả tiền ----
         if not la_tang:
             k_hn, sl_hn = hoat_nao.dem(ten_sp_upper, cell("don_vi"), sl_thuc_xuat)

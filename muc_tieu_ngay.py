@@ -50,7 +50,7 @@ TEN_NHAN_VIEN = ["Mi", "Quyên", "Sang", "Thi", "Ánh", "Linh", "Tiền", "Son"]
 # (06/12/2026) T12: từ 07/12 bỏ tồn kho dài hạn, thêm MIẾN TƯƠI 20 gói/ngày (tính riêng với nấm) — giao thu ngân
 # (06/12/2026 21h28) + dưa lưới tròn ruột cam 20 kg/ngày 07–08/12 (thu ngân)
 MUC_THU_NGAN = ["sk", "dm", "snack", "bt", "banh", "trung", "bido", "dualuoi", "dualeo", "muop", "chanh", "bap", "bixanh",
-                "tao", "quyt", "nam", "mien", "celano", "c2", "ng888", "tkdh", "kdr"]
+                "tao", "quyt", "quytkg", "nam", "mien", "celano", "c2", "ng888", "tkdh", "kdr"]
 # (23/11/2026) Fresh từ 24/11 chỉ bán RAU LÁ gói 500g/300g (min 40 gói/ngày); cá/trứng/heo đã ngưng
 # (30/11/2026) T12: + Thịt (kg, cả ngành thịt) thi đua sản lượng — giao Fresh
 # (06/12/2026 21h51) + chân giò heo Đức 15 kg/ngày 07–09/12 (Fresh)
@@ -79,6 +79,8 @@ MUC = {
     # (10/12/2026) quýt giống Úc TÚI 800g (mã 1232854000613) — đếm túi trả tiền
     "quyt": {"ten": "Quýt Úc 800g", "don_vi": "túi", "vai_tro": "thu_ngan", "truong": "rau_x2.1232854000613",
              "nguyen": True},
+    # (14/12/2026) quýt giống Úc BÁN KG (về thùng 9kg) — thưởng bán 17–19/12, đếm kg trả tiền (không tính túi 800g)
+    "quytkg": {"ten": "Quýt giống Úc", "don_vi": "kg", "vai_tro": "thu_ngan", "truong": "quyt_uc_kg", "nguyen": True},
     # (21/11/2026) chỉ tính gói khách trả tiền (M5T5 tính 5, M2T1 tính 2), không tính gói tặng
     "snack": {"ten": "Snack M5T5", "don_vi": "gói", "vai_tro": "thu_ngan", "truong": "snack_m5t5_goi", "nguyen": True},
     "banh": {"ten": "Bánh M2T1", "don_vi": "gói", "vai_tro": "thu_ngan", "truong": "banh_m2t1_goi", "nguyen": True},
@@ -127,7 +129,7 @@ def vai_tro_muc(key, cfg_thang=None):
 #      MT ngày = (59,48tr - đã bán từ 01/11 tới hết hôm qua) / số ngày còn lại tính cả hôm nay; bán dư thì ngày sau giảm.
 NHAN_NGAN = {"sk": "sữa khô", "celano": "Celano", "dm": "đông mát", "hmp": "hóa mỹ phẩm", "c2": "C2", "ng888": "888",
              "ca": "cá", "trung": "trứng", "heo": "heo C.P", "nam": "nấm", "mien": "miến tươi", "kdr": "kem đánh răng",
-             "tao": "táo", "quyt": "quýt", "snack": "snack M5T5", "banh": "bánh M2T1",  # (02/12) táo T12 là Nam Phi -> ghi chung "táo"
+             "tao": "táo", "quyt": "quýt", "quytkg": "quýt Úc", "snack": "snack M5T5", "banh": "bánh M2T1",  # (02/12) táo T12 là Nam Phi -> ghi chung "táo"
              "bap": "bắp Mỹ", "bt": "bánh tươi 1+1",
              "rau": "rau lá", "tkdh": "tồn kho dài hạn", "thit": "thịt",
              "bido": "bí đỏ hồ lô", "dualeo": "dưa leo", "muop": "mướp hương", "chanh": "chanh không hạt",
@@ -245,6 +247,12 @@ MUC_TIEU_THANG = {
                  "giai_doan": [{"tu": "2026-12-11", "den": "2026-12-16", "muc_tieu": 56,
                                 "lich_ngay": {"2026-12-11": 16, "2026-12-12": 12, "2026-12-13": 16,
                                               "2026-12-14": 12}}]},
+        # (14/12/2026) anh Quí: "ĐẶT HÀNG THƯỞNG BÁN QUÝT GIỐNG ÚC 9KG" 17–19/12 (thưởng khi bán/nhập > 95%, giá bán
+        #   TB 38k/kg sau VAT). 8363 đặt 1 thùng về 17/12 + 1 thùng về 18/12 (9kg/thùng). Giao THU NGÂN, mục tiêu ngày
+        #   THEO HÀNG VỀ + thiếu dồn sang ngày sau (như quýt túi): 17/12: 9 kg · 18/12: 9 kg · 19/12: chỉ dồn phần thiếu
+        "quytkg": {"chi_trong_giai_doan": True,
+                   "giai_doan": [{"tu": "2026-12-17", "den": "2026-12-19", "muc_tieu": 18,
+                                  "lich_ngay": {"2026-12-17": 9, "2026-12-18": 9}}]},
         # Hổ báo: tri ân bánh tươi mua 1 tặng 1 thứ Ba 01/12 — 100 suất = 100 gói trả tiền
         "bt": {"chi_trong_giai_doan": True,
                "giai_doan": [{"tu": "2026-12-01", "den": "2026-12-01", "muc_tieu": 100}]},
@@ -851,6 +859,9 @@ def la_tin_bao_cao(text, items=None, co_tag=False):
     return bool(_TU_BAO_CAO.search(t))
 
 
+_DOI_KHOA = {"quyt": "quytkg"}  # (14/12/2026) từ khoá dùng chung: chữ "quýt" -> mục đang chạy trong ngày
+
+
 def loc_theo_phan_line(ngay_str, ten, items):
     """(02/12/2026) anh Quí "đóng khung": CHỈ ghi số của bạn CÓ mục tiêu ngày trong bài phân line của ngày đó,
     và chỉ các mục được giao cho bạn (theo vai trò trong line: thu ngân / fresh; mục chung theo cả 2).
@@ -879,6 +890,8 @@ def loc_theo_phan_line(ngay_str, ten, items):
         pass
     if not giao:
         return {}, list(items), "khong_co_ten"
+    # (14/12/2026) cùng 1 chữ "quýt": ngày chạy quýt kg (17–19/12) mà bạn không được giao quýt túi -> ghi vào quýt kg
+    items = {(_DOI_KHOA[k] if k not in giao and _DOI_KHOA.get(k) in giao else k): v for k, v in items.items()}
     ghi = {k: v for k, v in items.items() if k in giao}
     bo = [k for k in items if k not in giao]
     return ghi, bo, (None if ghi else "khong_muc_nao")
