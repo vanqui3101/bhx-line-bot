@@ -237,9 +237,15 @@ MUC_TIEU_THANG = {
                                              "2026-12-06": 10, "2026-12-07": 15}}]},
         # (11/12/2026) mướp hương đợt 12–15/12 áp THEO LỆNH HÀNG VỀ (POS 89) + thiếu dồn sang ngày sau (như dưa leo):
         #   12/12 về 12 kg (lệnh đặt 08/12), 13/12 về 2 kg; 14–15/12 chưa có lệnh (để 0, chỉ dồn thiếu)
+        #   (14/12/2026 POS 89) 14/12 không có lệnh, 15/12 về thêm 2 kg
         "muop": {"chi_trong_giai_doan": True,
-                 "giai_doan": [{"tu": "2026-12-12", "den": "2026-12-15", "muc_tieu": 14,
-                                "lich_ngay": {"2026-12-12": 12, "2026-12-13": 2}}]},
+                 "giai_doan": [{"tu": "2026-12-12", "den": "2026-12-15", "muc_tieu": 16,
+                                "lich_ngay": {"2026-12-12": 12, "2026-12-13": 2, "2026-12-15": 2}}]},
+        # (14/12/2026) chanh không hạt đợt 16–18/12 áp THEO LỆNH HÀNG VỀ (POS 89) + thiếu dồn sang ngày sau (như mướp):
+        #   16/12 về 4 kg (3 kg lệnh đặt gấp 11/12 + 1 kg lệnh thường); 17–18/12 chưa có lệnh (để 0, chỉ dồn) — có thì cập nhật
+        "chanh": {"chi_trong_giai_doan": True,
+                  "giai_doan": [{"tu": "2026-12-16", "den": "2026-12-18", "muc_tieu": 4,
+                                 "lich_ngay": {"2026-12-16": 4}}]},
         # (10/12/2026) anh Quí: quýt giống Úc túi 800g 11–16/12, giao THU NGÂN, mục tiêu ngày THEO LỆNH HÀNG VỀ (POS 89)
         #   + thiếu dồn sang ngày sau (như táo): 11/12: 16 · 12/12: 12 · 13/12: 16 · 14/12: 12 túi; 15–16/12 chưa có
         #   lệnh (để 0, chỉ dồn thiếu) — có lệnh thì cập nhật. (10/12 về 12 túi nhưng anh chốt bắt đầu tính từ 11/12)
@@ -290,7 +296,7 @@ MUC_TIEU_THANG = {
         **{k: {"chi_trong_giai_doan": True, "san_ngay": math.ceil(dat * he_so - 1e-9),
                "giai_doan": [{"tu": tu, "den": den, "muc_tieu": math.ceil(dat * he_so - 1e-9) * so_ngay}]}
            for k, dat, he_so, tu, den, so_ngay in (
-               ("chanh", 0.9, 3, "2026-12-16", "2026-12-18", 3),    # chu kỳ 2 · chanh không hạt 1kg x3 -> 3 kg/ngày
+               # (14/12/2026) chanh chuyển sang theo lệnh hàng về (ở trên)
                ("bap", 39, 1.5, "2026-12-19", "2026-12-22", 4),     # chu kỳ 3 · bắp Mỹ x1,5 = 59 trái/ngày
                ("bixanh", 2.7, 3, "2026-12-23", "2026-12-25", 3),   # chu kỳ 3 · bí xanh 3kg x3 -> 9 kg/ngày
            )},

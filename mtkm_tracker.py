@@ -154,7 +154,7 @@ MUC_TIEU_THANG = {
                   ("dualeo", "Dưa leo (kg)", "kg", ("09–11/12 · theo lệnh hàng về",)),
                   ("muop", "Mướp hương (kg)", "kg", ("12–15/12 · theo lệnh hàng về",)),
                   ("quytkg", "Quýt giống Úc (kg)", "kg", ("17–19/12 · theo hàng về (thùng 9kg)",)),
-                  ("chanh", "Chanh không hạt (kg)", "kg", ("16–18/12",)),
+                  ("chanh", "Chanh không hạt (kg)", "kg", ("16–18/12 · theo lệnh hàng về",)),
                   ("bixanh", "Bí xanh (kg)", "kg", ("23–25/12",)),
               )],
             {"key": "ng888", "ten": "888 (túi)", "truong": "nuoc_giat_888.sl", "don_vi": "tui",
