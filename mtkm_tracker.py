@@ -133,7 +133,9 @@ MUC_TIEU_THANG = {
             {"key": "ca", "ten": "Cá (THS)", "nganh": NGANH_THUY_HAI_SAN, "don_vi": "tr", "muc_tieu": 0,
              "cho": "fresh", "chi_trong_giai_doan": True,
              "giai_doan": [{"tu": "2026-12-01", "den": "2026-12-14", "muc_tieu": _T12["ca"]["giai_doan"][0]["muc_tieu"],
-                            "nhan": "01–14/12 · TB ngày T11 +30%"}]},
+                            "nhan": "01–14/12 · TB ngày T11 +30%"},
+                           # (15/12/2026) 16–31/12: cố định TB ngày T11 (~2,16tr/ngày), không dồn
+                           dict(_T12["ca"]["giai_doan"][1], nhan="16–31/12 · TB ngày T11, cố định, không dồn")]},
             # (30/11/2026) thi đua thịt cả ngành: TB 85 kg/ngày (mốc thưởng +10% so T10 = 2.561 kg)
             {"key": "thit", "ten": "Thịt cả ngành (kg)", "truong": "thit_kg", "don_vi": "kg",
              "muc_tieu": _T12["thit"]["muc_tieu"], "cho": "fresh"},
@@ -165,7 +167,9 @@ MUC_TIEU_THANG = {
             {"key": "trung", "ten": "Trứng (vỉ)", "truong": "trung_vi", "don_vi": "vi", "muc_tieu": 0,
              "cho": "fresh", "chi_trong_giai_doan": True,  # (30/11) gom hết cho Fresh
              "giai_doan": [{"tu": "2026-12-01", "den": "2026-12-14", "muc_tieu": _T12["trung"]["giai_doan"][0]["muc_tieu"],
-                            "nhan": "01–14/12 · TB ngày T11 +30% · giao Fresh"}]},
+                            "nhan": "01–14/12 · TB ngày T11 +30% · giao Fresh"},
+                           # (15/12/2026) 16–31/12: cố định TB ngày T11 (27 vỉ/ngày), không dồn
+                           dict(_T12["trung"]["giai_doan"][1], nhan="16–31/12 · 27 vỉ/ngày cố định · giao Fresh")]},
             {"key": "tao", "ten": "Táo Nam Phi 500g (hộp)", "truong": "tao_nam_phi_hop", "don_vi": "hop", "muc_tieu": 0,
              "cho": "thu_ngan", "chi_trong_giai_doan": True,
              "giai_doan": [dict(_T12["tao"]["giai_doan"][0], nhan="02–07/12 · theo lịch hàng về 10/15 hộp")]},

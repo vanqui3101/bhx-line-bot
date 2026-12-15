@@ -203,7 +203,7 @@ MUC_TIEU_THANG = {
     # Số gốc T11 lấy ở T12_GOC (POS 76 cả tháng 11) — sửa T12_GOC là mục tiêu tự đổi theo.
     "2026-12": {
         # Cá (doanh thu) + Trứng các loại (vỉ): 01–14/12 bán cao hơn TB ngày T11 30%. Cá giao Fresh,
-        #   trứng chung thu ngân + fresh. Sau 14/12 chưa có kế hoạch -> tự ẩn.
+        #   trứng chung thu ngân + fresh. (15/12) 16–31/12: cố định TB ngày T11, không dồn (xem _ap_t12_goc).
         "ca": {"chi_trong_giai_doan": True,
                "giai_doan": [{"tu": "2026-12-01", "den": "2026-12-14", "muc_tieu": 0}]},
         # (30/11/2026 21h22) anh Quí: T12 trứng GOM HẾT cho Fresh (không chia thu ngân)
@@ -313,6 +313,11 @@ def _ap_t12_goc():
     g, c = T12_GOC, MUC_TIEU_THANG["2026-12"]
     c["ca"]["giai_doan"][0]["muc_tieu"] = round(g["ca_t11"] / g["so_ngay_t11"] * 1.3 * 14)
     c["trung"]["giai_doan"][0]["muc_tieu"] = round(g["trung_t11"] / g["so_ngay_t11"] * 1.3 * 14)
+    # (15/12/2026) anh Quí: 16–31/12 cá (THS) + trứng chạy lại, mục tiêu MẶC ĐỊNH mỗi ngày = TB ngày T11, KHÔNG dồn
+    #   (cá 64,78tr/30 ≈ 2,16tr/ngày · trứng 809/30 ≈ 27 vỉ/ngày), giao Fresh như đợt 01–14/12
+    for k, goc in (("ca", "ca_t11"), ("trung", "trung_t11")):
+        mt = round(g[goc] / g["so_ngay_t11"])
+        c[k]["giai_doan"].append({"tu": "2026-12-16", "den": "2026-12-31", "muc_tieu": mt * 16, "mt_ngay_co_dinh": mt})
     c["nam"]["muc_tieu"] = round(g["nam_t11"] * 1.2)
     c["c2"]["muc_tieu"] = round(g["c2_t11"] * 1.2)
     c["ng888"]["muc_tieu"] = round(g["ng888_t11"] * 1.1)
