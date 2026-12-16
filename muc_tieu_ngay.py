@@ -80,7 +80,9 @@ MUC = {
     "quyt": {"ten": "Quýt Úc 800g", "don_vi": "túi", "vai_tro": "thu_ngan", "truong": "rau_x2.1232854000613",
              "nguyen": True},
     # (14/12/2026) quýt giống Úc BÁN KG (về thùng 9kg) — thưởng bán 17–19/12, đếm kg trả tiền (không tính túi 800g)
-    "quytkg": {"ten": "Quýt giống Úc", "don_vi": "kg", "vai_tro": "thu_ngan", "truong": "quyt_uc_kg", "nguyen": True},
+    #   (16/12) đã có mã thật 1232854000324 (POS 89 lệnh 17/12) -> đếm đúng mã thay cho đếm theo tên
+    "quytkg": {"ten": "Quýt giống Úc", "don_vi": "kg", "vai_tro": "thu_ngan", "truong": "rau_x2.1232854000324",
+               "nguyen": True},
     # (21/11/2026) chỉ tính gói khách trả tiền (M5T5 tính 5, M2T1 tính 2), không tính gói tặng
     "snack": {"ten": "Snack M5T5", "don_vi": "gói", "vai_tro": "thu_ngan", "truong": "snack_m5t5_goi", "nguyen": True},
     "banh": {"ten": "Bánh M2T1", "don_vi": "gói", "vai_tro": "thu_ngan", "truong": "banh_m2t1_goi", "nguyen": True},
@@ -244,8 +246,8 @@ MUC_TIEU_THANG = {
         # (14/12/2026) chanh không hạt đợt 16–18/12 áp THEO LỆNH HÀNG VỀ (POS 89) + thiếu dồn sang ngày sau (như mướp):
         #   16/12 về 4 kg (3 kg lệnh đặt gấp 11/12 + 1 kg lệnh thường); 17–18/12 chưa có lệnh (để 0, chỉ dồn) — có thì cập nhật
         "chanh": {"chi_trong_giai_doan": True,
-                  "giai_doan": [{"tu": "2026-12-16", "den": "2026-12-18", "muc_tieu": 4,
-                                 "lich_ngay": {"2026-12-16": 4}}]},
+                  "giai_doan": [{"tu": "2026-12-16", "den": "2026-12-18", "muc_tieu": 6,
+                                 "lich_ngay": {"2026-12-16": 4, "2026-12-17": 1, "2026-12-18": 1}}]},  # (16/12) POS 89
         # (10/12/2026) anh Quí: quýt giống Úc túi 800g 11–16/12, giao THU NGÂN, mục tiêu ngày THEO LỆNH HÀNG VỀ (POS 89)
         #   + thiếu dồn sang ngày sau (như táo): 11/12: 16 · 12/12: 12 · 13/12: 16 · 14/12: 12 túi; 15–16/12 chưa có
         #   lệnh (để 0, chỉ dồn thiếu) — có lệnh thì cập nhật. (10/12 về 12 túi nhưng anh chốt bắt đầu tính từ 11/12)
