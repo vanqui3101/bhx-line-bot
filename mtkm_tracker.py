@@ -185,8 +185,11 @@ MUC_TIEU_THANG = {
              "muc_tieu": _T12["tkdh"]["muc_tieu"], "cho": "thu_ngan", "ngung_tu": "2026-12-07"},  # (06/12) bỏ từ 07/12
             # (06/12/2026) miến tươi tính riêng với nấm: 20 gói/ngày cố định 07–31/12
             {"key": "mien", "ten": "Miến tươi (gói)", "truong": "mien_tuoi_goi", "don_vi": "goi", "muc_tieu": 0,
-             "cho": "thu_ngan", "chi_trong_giai_doan": True, "mt_ngay_co_dinh": 20,
-             "giai_doan": [dict(_T12["mien"]["giai_doan"][0], nhan="Từ 07/12 · 20 gói/ngày")]},
+             "cho": "thu_ngan", "chi_trong_giai_doan": True,
+             "giai_doan": [dict(_T12["mien"]["giai_doan"][0], nhan="07–16/12 · 20 gói/ngày"),
+                           # (16/12/2026) bán hết tồn 372 gói trước 30/12 (thiếu dồn)
+                           dict(_T12["mien"]["giai_doan"][1], nhan="17–29/12 · bán hết tồn 372 gói"),
+                           dict(_T12["mien"]["giai_doan"][2], nhan="30–31/12 · 20 gói/ngày")]},
             {"key": "bt", "ten": "Bánh tươi 1+1 (gói)", "truong": "banh_tuoi_goi", "don_vi": "goi", "muc_tieu": 0,
              "cho": "thu_ngan", "chi_trong_giai_doan": True,
              "giai_doan": [{"tu": "2026-12-01", "den": "2026-12-01", "muc_tieu": 100, "nhan": "Tri ân bánh tươi T3 01/12 · 100 suất"}]},

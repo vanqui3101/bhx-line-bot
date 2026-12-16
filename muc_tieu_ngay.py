@@ -223,8 +223,13 @@ MUC_TIEU_THANG = {
         "tkdh": {"muc_tieu": 0, "ngung_tu": "2026-12-07"},
         # (06/12/2026 21h) anh Quí: MIẾN TƯƠI tính riêng với nấm — siêu thị 20 gói/ngày CỐ ĐỊNH (thiếu không dồn),
         #   07–31/12, giao thu ngân (chia ca sáng 40% / chiều 60%)
-        "mien": {"chi_trong_giai_doan": True, "mt_ngay_co_dinh": 20,
-                 "giai_doan": [{"tu": "2026-12-07", "den": "2026-12-31", "muc_tieu": 20 * 25}]},
+        # (16/12/2026) anh Quí: phải xử lý HẾT TỒN miến trước 30/12. POS 89: 16/12 về 400 gói Song Long; POS 322 tối
+        #   16/12 tồn 372 gói (Song Long 370 + Kiểu HQ 2) -> 17–29/12 (13 ngày) bán hết 372 gói: chia đều, thiếu dồn /
+        #   dư giảm cho các ngày còn lại (~29 gói/ngày). 07–16/12 và 30–31/12 giữ 20 gói/ngày cố định như cũ.
+        "mien": {"chi_trong_giai_doan": True,
+                 "giai_doan": [{"tu": "2026-12-07", "den": "2026-12-16", "muc_tieu": 200, "mt_ngay_co_dinh": 20},
+                               {"tu": "2026-12-17", "den": "2026-12-29", "muc_tieu": 372},
+                               {"tu": "2026-12-30", "den": "2026-12-31", "muc_tieu": 40, "mt_ngay_co_dinh": 20}]},
         # (30/11/2026) Thi đua thịt cả ngành (kg): anh Quí chốt TB 85 kg/ngày x 31 ngày = 2.635 kg (gốc T10 ~2.328 kg,
         #   mốc thưởng +10% = 2.561 kg). Giao Fresh, thiếu thì dồn.
         "thit": {"muc_tieu": 85 * 31},
@@ -260,7 +265,7 @@ MUC_TIEU_THANG = {
         #   THEO HÀNG VỀ + thiếu dồn sang ngày sau (như quýt túi): 17/12: 9 kg · 18/12: 9 kg · 19/12: chỉ dồn phần thiếu
         "quytkg": {"chi_trong_giai_doan": True,
                    "giai_doan": [{"tu": "2026-12-17", "den": "2026-12-19", "muc_tieu": 18,
-                                  "lich_ngay": {"2026-12-17": 9, "2026-12-18": 9}}]},
+                                  "lich_ngay": {"2026-12-17": 9, "2026-12-19": 9}}]},  # (16/12) POS 89: thùng 2 về 19/12, không phải 18/12
         # Hổ báo: tri ân bánh tươi mua 1 tặng 1 thứ Ba 01/12 — 100 suất = 100 gói trả tiền
         "bt": {"chi_trong_giai_doan": True,
                "giai_doan": [{"tu": "2026-12-01", "den": "2026-12-01", "muc_tieu": 100}]},
