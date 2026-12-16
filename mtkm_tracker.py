@@ -188,7 +188,7 @@ MUC_TIEU_THANG = {
              "cho": "thu_ngan", "chi_trong_giai_doan": True,
              "giai_doan": [dict(_T12["mien"]["giai_doan"][0], nhan="07–16/12 · 20 gói/ngày"),
                            # (16/12/2026) bán hết tồn 372 gói trước 30/12 (thiếu dồn)
-                           dict(_T12["mien"]["giai_doan"][1], nhan="17–29/12 · bán hết tồn 372 gói"),
+                           dict(_T12["mien"]["giai_doan"][1], nhan="17–29/12 · xả tồn · 25 gói/ngày"),
                            dict(_T12["mien"]["giai_doan"][2], nhan="30–31/12 · 20 gói/ngày")]},
             {"key": "bt", "ten": "Bánh tươi 1+1 (gói)", "truong": "banh_tuoi_goi", "don_vi": "goi", "muc_tieu": 0,
              "cho": "thu_ngan", "chi_trong_giai_doan": True,

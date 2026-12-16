@@ -228,7 +228,8 @@ MUC_TIEU_THANG = {
         #   dư giảm cho các ngày còn lại (~29 gói/ngày). 07–16/12 và 30–31/12 giữ 20 gói/ngày cố định như cũ.
         "mien": {"chi_trong_giai_doan": True,
                  "giai_doan": [{"tu": "2026-12-07", "den": "2026-12-16", "muc_tieu": 200, "mt_ngay_co_dinh": 20},
-                               {"tu": "2026-12-17", "den": "2026-12-29", "muc_tieu": 372},
+                               # (16/12 20h18) anh Quí chốt lại: 25 gói/ngày cố định (không dồn) thay cho ~29 gói có dồn
+                               {"tu": "2026-12-17", "den": "2026-12-29", "muc_tieu": 25 * 13, "mt_ngay_co_dinh": 25},
                                {"tu": "2026-12-30", "den": "2026-12-31", "muc_tieu": 40, "mt_ngay_co_dinh": 20}]},
         # (30/11/2026) Thi đua thịt cả ngành (kg): anh Quí chốt TB 85 kg/ngày x 31 ngày = 2.635 kg (gốc T10 ~2.328 kg,
         #   mốc thưởng +10% = 2.561 kg). Giao Fresh, thiếu thì dồn.
