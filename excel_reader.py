@@ -172,6 +172,17 @@ SNACK_M5T5_THEO_NGAY = {"2026-11-29": {
         "2406001615", "2506001022",                 # Ostar sốt mayo Hàn Quốc 50g, O'Star khoai tây phô mai trứng muối 56g
         "2304016388", "2303017285",                 # Orion Masita bắp bơ Hàn Quốc 60g, King Marine Boy tảo biển 56g
     },
+    # (18/12/2026) CN 20/12: TẤT CẢ snack OISHI/KARAMUCHO đồng giá 12k mua 5 tặng 5 (poster 21 mã). Chỉ lấy mã 8363
+    #   có bán (POS 322 18/12); KHÔNG tính gói nhỏ 32–35g, socola hazelnut, đậu phộng Oishi. 6 mã trên poster 8363 không
+    #   có hàng (tôm cay đặc biệt 68g, cà chua 68g, bắp socola, bắp 4 lớp sriracha, khoai tây kem cheese / tảo biển 63g).
+    "2026-12-20": {
+        "2304001830", "2412000791", "2412000790",   # Oishi 65g: vị tôm cay nồng, tôm xốt tương mật ong, đậu xanh nước dừa
+        "2611005207", "2611005208", "2611005882",   # Oishi 68g: phồng mực, phomat miếng, hành
+        "2611005881", "2611005205", "2611005880",   # Oishi 68g: cua xốt chua ngọt, bí đỏ vị bò nướng, bắp ngọt
+        "1607002744", "1607002743", "1811000823",   # Oishi nhân 75g: vị dừa, socola, đậu phộng hải sản siêu cay
+        "2609003608",                               # Oishi nhân cốt dừa cà phê cộng 75g
+        "2505000704", "1807001236",                 # Karamucho: bắp phomai cay 60g, khoai tây vị cay 44g
+    },
 }
 
 # (21/11/2026) CTKM bánh kẹo MUA 2 TẶNG 1 (file "CTKM MUA 2 TẶNG 1 _ BÁNH KẸO _ 19.11 - 30.11") — Model -> ngày kết thúc.
