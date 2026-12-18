@@ -266,7 +266,7 @@ MUC_TIEU_THANG = {
         #   THEO HÀNG VỀ + thiếu dồn sang ngày sau (như quýt túi): 17/12: 9 kg · 18/12: 9 kg · 19/12: chỉ dồn phần thiếu
         "quytkg": {"chi_trong_giai_doan": True,
                    "giai_doan": [{"tu": "2026-12-17", "den": "2026-12-19", "muc_tieu": 18,
-                                  "lich_ngay": {"2026-12-17": 9, "2026-12-19": 9}}]},  # (16/12) POS 89: thùng 2 về 19/12, không phải 18/12
+                                  "lich_ngay": {"2026-12-17": 9, "2026-12-18": 9}}]},  # (18/12) POS 89 cập nhật: thùng 2 về 18/12
         # Hổ báo: tri ân bánh tươi mua 1 tặng 1 thứ Ba 01/12 — 100 suất = 100 gói trả tiền
         "bt": {"chi_trong_giai_doan": True,
                "giai_doan": [{"tu": "2026-12-01", "den": "2026-12-01", "muc_tieu": 100}]},
@@ -301,13 +301,15 @@ MUC_TIEU_THANG = {
         # (06/12/2026 21h28) dưa lưới tròn ruột cam 20 kg/ngày CỐ ĐỊNH 07–08/12, giao thu ngân (08/12: hết 08/12 bỏ)
         "dualuoi": {"chi_trong_giai_doan": True,
                     "giai_doan": [{"tu": "2026-12-07", "den": "2026-12-08", "muc_tieu": 40, "mt_ngay_co_dinh": 20}]},
-        **{k: {"chi_trong_giai_doan": True, "san_ngay": math.ceil(dat * he_so - 1e-9),
-               "giai_doan": [{"tu": tu, "den": den, "muc_tieu": math.ceil(dat * he_so - 1e-9) * so_ngay}]}
-           for k, dat, he_so, tu, den, so_ngay in (
-               # (14/12/2026) chanh chuyển sang theo lệnh hàng về (ở trên)
-               ("bap", 39, 1.5, "2026-12-19", "2026-12-22", 4),     # chu kỳ 3 · bắp Mỹ x1,5 = 59 trái/ngày
-               ("bixanh", 2.7, 3, "2026-12-23", "2026-12-25", 3),   # chu kỳ 3 · bí xanh 3kg x3 -> 9 kg/ngày
-           )},
+        # (18/12/2026) bắp Mỹ 19–22/12 + bí xanh 23–25/12 áp THEO LỆNH HÀNG VỀ (POS 89 xem 18/12 13h45) + thiếu dồn
+        #   (thay cho x1,5 / x3 sức bán cũ). Bắp: 19/12 về 63 trái (51 đặt gấp + 12 thường), 20/12 về 12; 21–22 chưa có
+        #   lệnh. Bí xanh: 23/12 về 6 kg; 24–25 chưa có lệnh. Có lệnh mới thì cập nhật lich_ngay.
+        "bap": {"chi_trong_giai_doan": True,
+                "giai_doan": [{"tu": "2026-12-19", "den": "2026-12-22", "muc_tieu": 75,
+                               "lich_ngay": {"2026-12-19": 63, "2026-12-20": 12}}]},
+        "bixanh": {"chi_trong_giai_doan": True,
+                   "giai_doan": [{"tu": "2026-12-23", "den": "2026-12-25", "muc_tieu": 6,
+                                  "lich_ngay": {"2026-12-23": 6}}]},
     },
 }
 

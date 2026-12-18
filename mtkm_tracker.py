@@ -157,7 +157,7 @@ MUC_TIEU_THANG = {
                   ("muop", "Mướp hương (kg)", "kg", ("12–15/12 · theo lệnh hàng về",)),
                   ("quytkg", "Quýt giống Úc (kg)", "kg", ("17–19/12 · theo hàng về (thùng 9kg)",)),
                   ("chanh", "Chanh không hạt (kg)", "kg", ("16–18/12 · theo lệnh hàng về",)),
-                  ("bixanh", "Bí xanh (kg)", "kg", ("23–25/12",)),
+                  ("bixanh", "Bí xanh (kg)", "kg", ("23–25/12 · theo lệnh hàng về",)),
               )],
             {"key": "ng888", "ten": "888 (túi)", "truong": "nuoc_giat_888.sl", "don_vi": "tui",
              "muc_tieu": _T12["ng888"]["muc_tieu"], "cho": "thu_ngan",
@@ -180,7 +180,7 @@ MUC_TIEU_THANG = {
             # (12/12/2026) bắp Mỹ 19–22/12 (cùng số với phân mục tiêu)
             {"key": "bap", "ten": "Bắp Mỹ (trái)", "truong": _MTN_MUC["bap"]["truong"], "don_vi": "trai", "muc_tieu": 0,
              "cho": "thu_ngan", "chi_trong_giai_doan": True, "nguyen": True, "san_ngay": _T12["bap"].get("san_ngay"),
-             "giai_doan": [dict(_T12["bap"]["giai_doan"][0], nhan="19–22/12")]},
+             "giai_doan": [dict(_T12["bap"]["giai_doan"][0], nhan="19–22/12 · theo lệnh hàng về")]},
             {"key": "tkdh", "ten": "Tồn kho dài hạn (sp)", "truong": "tkdh_ban_tong", "don_vi": "sp",
              "muc_tieu": _T12["tkdh"]["muc_tieu"], "cho": "thu_ngan", "ngung_tu": "2026-12-07"},  # (06/12) bỏ từ 07/12
             # (06/12/2026) miến tươi tính riêng với nấm: 20 gói/ngày cố định 07–31/12
