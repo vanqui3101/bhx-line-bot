@@ -152,7 +152,8 @@ MUC_TIEU_THANG = {
               for k, ten, dv, nhan in (
                   ("bido", "Bí đỏ hồ lô (kg)", "kg", ("06/12 · 6 kg", "07–08/12 · 10 kg/ngày")),
                   ("dualuoi", "Dưa lưới ruột cam (kg)", "kg", ("07–08/12 · 20 kg/ngày",)),
-                  ("changio", "Chân giò heo Đức (kg)", "kg", ("07–09/12 · 15 kg/ngày",)),
+                  ("changio", "Chân giò heo Đức (kg)", "kg", ("07–09/12 · 15 kg/ngày", "21–24/12 · lô gói theo hàng về")),
+                  ("gamia", "Gà mía Hàn Quốc (con)", "con", ("18–20/12 · lô gói theo hàng về",)),
                   ("dualeo", "Dưa leo (kg)", "kg", ("09–11/12 · theo lệnh hàng về",)),
                   ("muop", "Mướp hương (kg)", "kg", ("12–15/12 · theo lệnh hàng về",)),
                   ("quytkg", "Quýt giống Úc (kg)", "kg", ("17–19/12 · theo hàng về (thùng 9kg)",)),

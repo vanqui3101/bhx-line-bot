@@ -229,7 +229,8 @@ def he_so_kg_thit(don_vi, ten_upper):
 RAU_X2_MA = ("1233020000251", "2701122051100", "2701122050100", "2701122049400", "1233020000236", "1232844000034",
              "2701122050000", "9932855000009", "1232848000103",
              "1232854000613",  # (10/12/2026) + quýt giống Úc túi 800g — mục tiêu thu ngân 11–16/12 theo lệnh hàng về
-             "1232854000324")  # (16/12/2026) + quýt giống Úc BÁN KG (thùng 9kg) — mã thật từ POS 89
+             "1232854000324",  # (16/12/2026) + quýt giống Úc BÁN KG (thùng 9kg) — mã thật từ POS 89
+             "1233901000222")  # (19/12/2026) + gà mía Hàn Quốc (con) — lô gói KM 79k/con 18–20/12
 
 # (29/11/2026) Táo Nam Phi giòn ngọt HỘP 500gr (mã mới, về từ 02/12) — dò theo tên, bỏ túi 1kg
 TAO_NAM_PHI_500_RE = re.compile(r"TÁO\s+NAM\s+PHI.*500\s*G")
