@@ -309,8 +309,8 @@ MUC_TIEU_THANG = {
         #   (thay cho x1,5 / x3 sức bán cũ). Bắp: 19/12 về 63 trái (51 đặt gấp + 12 thường), 20/12 về 12; 21–22 chưa có
         #   lệnh. Bí xanh: 23/12 về 6 kg; 24–25 chưa có lệnh. Có lệnh mới thì cập nhật lich_ngay.
         "bap": {"chi_trong_giai_doan": True,
-                "giai_doan": [{"tu": "2026-12-19", "den": "2026-12-22", "muc_tieu": 75,
-                               "lich_ngay": {"2026-12-19": 63, "2026-12-20": 12}}]},
+                "giai_doan": [{"tu": "2026-12-19", "den": "2026-12-22", "muc_tieu": 87,
+                               "lich_ngay": {"2026-12-19": 63, "2026-12-20": 12, "2026-12-21": 12}}]},  # (19/12) +21/12
         "bixanh": {"chi_trong_giai_doan": True,
                    "giai_doan": [{"tu": "2026-12-23", "den": "2026-12-25", "muc_tieu": 6,
                                   "lich_ngay": {"2026-12-23": 6}}]},
