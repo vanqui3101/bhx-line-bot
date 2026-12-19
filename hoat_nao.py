@@ -22,6 +22,9 @@ DOT = {"tu": "2026-12-05", "den": "2026-12-06"}
 #   (C2, bỏ nước suối), dầu ăn, nước rửa chén, 888, Đầu Bếp tôm, giấy rút Lency
 CAC_DOT = [dict(DOT, mt_ngay=40_000_000),
            {"tu": "2026-12-12", "den": "2026-12-13", "mt_ngay": 15_000_000,
+            "ma": ["haohao", "tiger", "heineken", "c2", "meizan", "sieusach", "surf", "ng888", "daubep", "lency"]},
+           # (19/12/2026 07h) anh Quí: hoạt náo chạy tiếp 19–20/12 (T7 + CN), giữ Y NHƯ đợt 12–13/12
+           {"tu": "2026-12-19", "den": "2026-12-20", "mt_ngay": 15_000_000,
             "ma": ["haohao", "tiger", "heineken", "c2", "meizan", "sieusach", "surf", "ng888", "daubep", "lency"]}]
 
 # key, tên hiện, đơn vị, mục tiêu/ngày, deal, mẫu tên POS (chữ HOA, có dấu)
