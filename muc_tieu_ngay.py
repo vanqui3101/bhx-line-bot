@@ -278,10 +278,10 @@ MUC_TIEU_THANG = {
                                 #   khỏi kệ, trả tiền 1/2. TẠM theo tồn 17h30 10/12 = 308 gói -> 277 ra kệ = 139 gói trả
                                 #   tiền; tối thứ Bảy 12/12 lấy lại tồn rồi chốt số cuối (trước khi anh đăng phân line)
                                 {"tu": "2026-12-13", "den": "2026-12-13", "muc_tieu": 139},
-                                # (18/12/2026) CN 20/12 snack Oishi/Karamucho 12k M5T5, 15 mã 8363 có hàng — TẠM theo tồn
-                                #   POS 322 14h 18/12 = 363 gói + 20 gói bí đỏ 68g về 18/12 (POS 89) = 383 -> 90% ra kệ
-                                #   = 345 -> 173 gói trả tiền; tối thứ Bảy 19/12 lấy lại tồn rồi chốt số cuối
-                                {"tu": "2026-12-20", "den": "2026-12-20", "muc_tieu": 173}]},
+                                # (18/12/2026) CN 20/12 snack Oishi/Karamucho 12k M5T5, 15 mã 8363 có hàng (tạm 173 theo tồn 18/12)
+                                # (19/12 19h58) CHỐT theo tồn POS 322 tối 19/12 = 409 gói (thêm hàng về: tôm mật ong 21, bắp
+                                #   ngọt 68g 20, nhân vị dừa 24; bí đỏ 68g vẫn chưa có tồn) -> 90% = 368 -> 185 gói trả tiền
+                                {"tu": "2026-12-20", "den": "2026-12-20", "muc_tieu": 185}]},
         # (03/12/2026) ĐẶT HÀNG GẤP 2 SỨC BÁN · 6 MÃ RAU CỦ · 3 CHU KỲ (file miền RSM anh Hoàng, sức bán TB 21–30/11,
         #   POS 3624). anh Quí chốt: mục tiêu ngày = cột "Đặt/ngày" của 8363, giao THU NGÂN (chỉ thu ngân),
         #   mỗi mã chỉ chạy đúng ngày bán, hết đợt thì tự ẩn (phần còn thiếu bỏ, không chuyển sang mã sau).
