@@ -287,3 +287,14 @@ def tin_chua_xac_nhan(ngay, ds):
 
 def co_chu_xong(text):
     return bool(re.search(r"\bxong\b", _bo_dau(text)))
+
+
+# (19/12/2026) Tin chúc sinh nhật Thi — nhắn riêng ĐÚNG 1 LẦN lúc 0h00 ngày 09/01/2027 (anh Quí duyệt)
+NGAY_SINH_NHAT_THI = "2027-01-09"
+TIN_SINH_NHAT_THI = (
+    "🌙 Chị Thi ơi, giữa lúc cả thành phố đã ngủ, có một người vẫn thức để đợi đúng khoảnh khắc này. "
+    "Chúc mừng sinh nhật chị! Mong tuổi mới của chị ngập tràn yêu thương, nụ cười lúc nào cũng rạng rỡ "
+    "như cách chị đi làm vui tươi mỗi ngày. Chúc chị luôn khỏe mạnh, bình yên và được yêu thương thật nhiều. "
+    "Ngủ ngon và mơ thật đẹp nha chị. 💖\n\n"
+    "Anh Quí cảm ơn chị đã hỗ trợ trong thời gian qua, và chúc chị tất cả, trừ vất vả. 🎂"
+)

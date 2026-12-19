@@ -1174,6 +1174,10 @@ for _gio_nv, _phut_nv, _viec_nv in ((10, 0, "cham_diem_thi_10"), (17, 0, "cham_d
     scheduler.add_job((lambda v: (lambda: _nhac_viec_chay(v)))(_viec_nv),
                        CronTrigger(hour=_gio_nv, minute=_phut_nv, timezone=_TZ_VN_SCHEDULER),
                        misfire_grace_time=900, coalesce=True, max_instances=1)
+# (19/12/2026) Chúc sinh nhật Thi — nhắn riêng 1 lần lúc 0h00 ngày 09/01/2027
+scheduler.add_job(lambda: _nhac_viec_chay("sinh_nhat_thi"),
+                   CronTrigger(year=2027, month=1, day=9, hour=0, minute=0, timezone=_TZ_VN_SCHEDULER),
+                   misfire_grace_time=3600, coalesce=True, max_instances=1)
 # TỰ ĐỘNG KIỂM TRA GOOGLE DRIVE (MỚI 16/09/2026) — mỗi 4 tiếng 1 lần
 # (2h/6h/10h/14h/18h/22h giờ VN), tự tắt nếu chưa cấu hình GOOGLE_DRIVE_FOLDER_ID.
 scheduler.add_job(lambda: check_google_drive_for_new_files(),
@@ -1840,6 +1844,14 @@ def _nhac_viec_chay(viec):
             else:
                 _nhan_rieng(anh, f"⚠️ Em không nhắn riêng được cho {nhac_viec.TEN_CHAM_DIEM} để nhắc chấm điểm "
                                  f"— anh nhắc giúp em nha.")
+        elif viec == "sinh_nhat_thi":
+            # (19/12/2026) chỉ gửi đúng ngày 09/01/2027; da_gui() ở trên đảm bảo không gửi lần 2
+            if ngay != nhac_viec.NGAY_SINH_NHAT_THI:
+                print(f"[NHAC-VIEC] sinh_nhat_thi: hom nay {ngay} khong phai ngay sinh nhat -> bo qua")
+                return
+            uid_thi = storage.get_user_id_da_dang_ky(nhac_viec.TEN_CHAM_DIEM)
+            ok = _nhan_rieng(uid_thi, nhac_viec.TIN_SINH_NHAT_THI) if uid_thi else False
+            print(f"[NHAC-VIEC] chuc sinh nhat Thi: {'OK' if ok else 'KHONG GUI DUOC'}")
         elif viec == "ngu_thi":
             # (08/12/2026) 22h30 nhắc Thi đi ngủ sớm — chỉ nhắn, không chờ trả lời, không báo anh
             uid_thi = storage.get_user_id_da_dang_ky(nhac_viec.TEN_CHAM_DIEM)
