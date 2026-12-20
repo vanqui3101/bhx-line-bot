@@ -207,3 +207,31 @@ def tin_tong_hop(ly_do="chốt 21h 20/12"):
 def tin_tre_bao_anh(ten, r):
     tl = NHAN.get(r["q1"], "—") + (f", {NHAN[r['q2']]}" if r.get("q2") else "")
     return f"✏️ {ten} trả lời/đổi ý khảo sát tất niên SAU khi em đã tổng hợp: {tl}"
+
+
+# (20/12/2026 17h38) Anh Quí cần bảng tổng hợp KHÔNG GHI TÊN, bot gửi riêng cho anh 1 lần
+GUI_AN_DANH_TU = datetime(2026, 12, 20, 17, 38)
+
+
+def can_gui_an_danh(now):
+    return _bo_tz(now) >= GUI_AN_DANH_TU
+
+
+def tin_tong_hop_an_danh():
+    kq = lay_tat_ca()
+    tong = len(DS_BAN)
+    di = [t for t in DS_BAN if kq.get(t, {}).get("q1") == "co"]
+    khong = [t for t in DS_BAN if kq.get(t, {}).get("q1") == "khong"]
+    st = len([t for t in di if kq[t].get("q2") == "st"])
+    ct = len([t for t in di if kq[t].get("q2") == "ct"])
+    chua = tong - len(di) - len(khong)
+    pt = lambda n, m: f"{round(n * 100 / m)}%" if m else "0%"
+    d = ["📋 KẾT QUẢ KHẢO SÁT TẤT NIÊN 2026 (không ghi tên)",
+         f"✅ Đi: {len(di)}/{tong} bạn ({pt(len(di), tong)})",
+         f"❌ Không đi: {len(khong)} bạn"]
+    if chua:
+        d.append(f"⏳ Chưa trả lời: {chua} bạn")
+    d += ["", f"📍 Cần Thơ: {ct} bạn ({pt(ct, len(di))})", f"📍 Sóc Trăng: {st} bạn ({pt(st, len(di))})"]
+    if ct != st:
+        d += ["", f"👉 Nhiều bạn chọn {'Cần Thơ' if ct > st else 'Sóc Trăng'} hơn."]
+    return "\n".join(d)

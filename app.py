@@ -1693,6 +1693,8 @@ def _khao_sat_kiem_tra():
                 else:
                     dong.append(f"• {ten}: gửi lỗi ❌")
             _nhan_rieng(anh, "\n".join(dong))
+        if khao_sat.can_gui_an_danh(now) and not khao_sat.danh_dau("tong_hop_an_danh"):
+            _nhan_rieng(anh, khao_sat.tin_tong_hop_an_danh())  # (20/12/2026) bảng không ghi tên, gửi anh 1 lần
         if khao_sat.can_tong_hop(now) and not khao_sat.danh_dau("tong_hop"):
             _nhan_rieng(anh, khao_sat.tin_tong_hop())
     except Exception:
