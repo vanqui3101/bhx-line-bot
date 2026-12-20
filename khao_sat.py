@@ -14,9 +14,10 @@ from lich_ban import danh_xung
 
 MA = "tn2026"
 DS_BAN = ["Mi", "Quyên", "Sang", "Thi", "Ánh", "Linh", "Tiền", "Son"]
-# (20/12/2026 12h09) ANH QUÍ BẢO NGƯNG -> khóa không gửi, không tổng hợp (đặt mốc năm 2099)
+# (20/12/2026 12h09) Khảo sát ĐÃ GỬI xong 8 bạn lúc 12h10 -> khóa không gửi lại (MO_GUI năm 2099).
+# (20/12/2026 12h16) Anh Quí chốt: đủ 8 bạn trả lời xong là gửi tổng hợp ngay; chậm nhất 21h HÔM NAY 20/12.
 MO_GUI = datetime(2099, 1, 1, 0, 0)
-HAN_CHOT = datetime(2099, 1, 2, 0, 0)
+HAN_CHOT = datetime(2026, 12, 20, 21, 0)
 NHAN = {"co": "Có", "khong": "Không", "st": "Sóc Trăng", "ct": "Cần Thơ"}
 
 
@@ -42,6 +43,25 @@ def danh_dau(moc):
         return cur.rowcount == 0
     finally:
         conn.close()
+
+
+def da_lam(moc):
+    """Mốc đã làm chưa (chỉ xem, không đánh dấu)."""
+    conn = _conn()
+    try:
+        return conn.execute("SELECT 1 FROM khao_sat_moc WHERE ma=? AND moc=?", (MA, moc)).fetchone() is not None
+    finally:
+        conn.close()
+
+
+def du_8_ban():
+    """Đủ cả 8 bạn trả lời xong: chọn Không, hoặc chọn Có + đã chọn nơi ăn."""
+    kq = lay_tat_ca()
+    for t in DS_BAN:
+        r = kq.get(t) or {}
+        if not (r.get("q1") == "khong" or (r.get("q1") == "co" and r.get("q2"))):
+            return False
+    return True
 
 
 def can_gui(now):
@@ -147,7 +167,7 @@ def tin_xac_nhan(ten, r):
     return f"Dạ em ghi nhận {x} chọn {NHAN[r['q2']]} ạ. {x.capitalize()} chọn giúp em câu 1 (có đi không) nha."
 
 
-def tin_tong_hop():
+def tin_tong_hop(ly_do="chốt 21h 20/12"):
     kq = lay_tat_ca()
     di = [t for t in DS_BAN if kq.get(t, {}).get("q1") == "co"]
     khong = [t for t in DS_BAN if kq.get(t, {}).get("q1") == "khong"]
@@ -155,7 +175,7 @@ def tin_tong_hop():
     ct = [t for t in di if kq[t].get("q2") == "ct"]
     chua_chon_noi = [t for t in di if not kq[t].get("q2")]
     chua = [t for t in DS_BAN if t not in di and t not in khong]
-    d = ["📋 TỔNG HỢP KHẢO SÁT TẤT NIÊN (chốt 21h 21/12)",
+    d = [f"📋 TỔNG HỢP KHẢO SÁT TẤT NIÊN ({ly_do})",
          f"✅ Đi: {len(di)} bạn" + (f" ({', '.join(di)})" if di else ""),
          f"❌ Không đi: {len(khong)} bạn" + (f" ({', '.join(khong)})" if khong else ""),
          "",
@@ -176,4 +196,4 @@ def tin_tong_hop():
 
 def tin_tre_bao_anh(ten, r):
     tl = NHAN.get(r["q1"], "—") + (f", {NHAN[r['q2']]}" if r.get("q2") else "")
-    return f"⏰ {ten} trả lời khảo sát tất niên SAU hạn chót: {tl}"
+    return f"✏️ {ten} trả lời/đổi ý khảo sát tất niên SAU khi em đã tổng hợp: {tl}"

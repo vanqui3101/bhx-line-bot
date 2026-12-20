@@ -1681,11 +1681,17 @@ def _xu_ly_postback_khao_sat(event):
         return True
     cau, gt = kq
     now = _now_vn_datetime()
+    da_tong_hop_truoc = khao_sat.da_lam("tong_hop")
     r = khao_sat.ghi(ten, uid, cau, gt, now)
     print(f"[KHAO-SAT] {ten} chon {cau}={gt} -> {r}")
     _gui_line_json(event.reply_token, uid, [_tin_v2(khao_sat.tin_xac_nhan(ten, r))])
-    if r["tre"]:
-        _nhan_rieng(lich_ban.get_quan_ly_uid(), khao_sat.tin_tre_bao_anh(ten, r))
+    anh = lich_ban.get_quan_ly_uid()
+    if da_tong_hop_truoc:
+        # (20/12/2026) đã gửi tổng hợp rồi mà còn trả lời/đổi ý -> báo anh thêm 1 dòng
+        _nhan_rieng(anh, khao_sat.tin_tre_bao_anh(ten, r))
+    elif khao_sat.du_8_ban() and not khao_sat.danh_dau("tong_hop"):
+        # (20/12/2026) đủ 8 bạn trả lời xong -> tổng hợp gửi anh ngay, không chờ 21h
+        _nhan_rieng(anh, khao_sat.tin_tong_hop("đủ 8/8 bạn đã trả lời"))
     return True
 
 
