@@ -14,8 +14,9 @@ from lich_ban import danh_xung
 
 MA = "tn2026"
 DS_BAN = ["Mi", "Quyên", "Sang", "Thi", "Ánh", "Linh", "Tiền", "Son"]
-MO_GUI = datetime(2026, 12, 20, 12, 0)
-HAN_CHOT = datetime(2026, 12, 21, 21, 0)
+# (20/12/2026 12h09) ANH QUÍ BẢO NGƯNG -> khóa không gửi, không tổng hợp (đặt mốc năm 2099)
+MO_GUI = datetime(2099, 1, 1, 0, 0)
+HAN_CHOT = datetime(2099, 1, 2, 0, 0)
 NHAN = {"co": "Có", "khong": "Không", "st": "Sóc Trăng", "ct": "Cần Thơ"}
 
 
