@@ -69,6 +69,16 @@ def can_gui(now):
     return MO_GUI <= now < HAN_CHOT
 
 
+# (20/12/2026 17h03) Anh Quí bảo gửi lại cho 2 bạn chưa nhận được tin (Ánh, Son) + kiểm tra tin có đi không
+GUI_LAI = ["Ánh", "Son"]
+GUI_LAI_TU = datetime(2026, 12, 20, 17, 0)
+
+
+def can_gui_lai(now):
+    now = _bo_tz(now)
+    return GUI_LAI_TU <= now < HAN_CHOT
+
+
 def can_tong_hop(now):
     return _bo_tz(now) >= HAN_CHOT
 

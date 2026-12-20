@@ -1661,6 +1661,38 @@ def _khao_sat_kiem_tra():
             if loi:
                 bao += f"\n⚠️ Không nhắn riêng được: {', '.join(loi)} (có thể chưa kết bạn với bot) — anh hỏi giúp em nha."
             _nhan_rieng(anh, bao)
+        if khao_sat.can_gui_lai(now) and not khao_sat.danh_dau("gui_lai_1"):
+            # (20/12/2026) gửi lại cho Ánh, Son + kiểm tra: tài khoản bot đang lưu là của ai, đã kết bạn chưa
+            hdr = {"Authorization": f"Bearer {CHANNEL_ACCESS_TOKEN}"}
+            dong = ["🔁 Gửi lại khảo sát tất niên:"]
+            for ten in khao_sat.GUI_LAI:
+                uid = storage.get_user_id_da_dang_ky(ten)
+                if not uid:
+                    dong.append(f"• {ten}: bot CHƯA có tài khoản LINE của bạn này (chưa từng được tag) -> không gửi được")
+                    continue
+                try:
+                    pr = requests.get(f"https://api.line.me/v2/bot/profile/{uid}", headers=hdr, timeout=15)
+                    ten_line = pr.json().get("displayName", "?") if pr.status_code == 200 else None
+                    print(f"[KHAO-SAT] profile {ten} {uid[-6:]}: {pr.status_code} {ten_line}")
+                except Exception:
+                    traceback.print_exc()
+                    pr, ten_line = None, None
+                if pr is not None and pr.status_code == 404:
+                    dong.append(f"• {ten}: CHƯA kết bạn hoặc đã CHẶN bot -> LINE không giao tin. "
+                                f"Bạn cần thêm bạn bot @510dqrbj (hoặc bỏ chặn).")
+                    continue
+                ok = False
+                try:
+                    ok = _gui_line_json(None, uid, [khao_sat.the_khao_sat(ten), _tin_v2(khao_sat.tin_nhac(ten))])
+                except Exception:
+                    traceback.print_exc()
+                print(f"[KHAO-SAT] gui lai {ten}: {'OK' if ok else 'LOI'}")
+                if ok:
+                    dong.append(f"• {ten}: đã gửi lại ✅ (tài khoản LINE bot đang lưu: \"{ten_line}\" — đã kết bạn). "
+                                f"Nếu tên này không phải của {ten} thì bot đang lưu nhầm tài khoản.")
+                else:
+                    dong.append(f"• {ten}: gửi lỗi ❌")
+            _nhan_rieng(anh, "\n".join(dong))
         if khao_sat.can_tong_hop(now) and not khao_sat.danh_dau("tong_hop"):
             _nhan_rieng(anh, khao_sat.tin_tong_hop())
     except Exception:
