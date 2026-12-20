@@ -90,6 +90,7 @@ import menu_bot
 import mtkm_sieu_thi_phu  # (15/11/2026) MTKM nấm siêu thị phụ (14536 Mỹ Xuyên), tách riêng 8363
 import ton_kho_dai_han  # (27/11/2026) Tồn kho dài hạn 20 mã — lệnh "TKDH"
 import lich_ban  # (04/12/2026) Lịch bận hàng tuần — chỉ chạy trong nhóm LICH_BAN_GROUP_ID
+import khao_sat  # (20/12/2026) Khảo sát tất niên 2026 — nhắn riêng 8 bạn, nút bấm, 21h 21/12 tổng hợp gửi anh
 import nhac_viec  # (04/12/2026) Nhắc NVĐD 18h/19h30 + chấm điểm sạch đẹp 16h/19h (nhắn riêng 1-1)
 import hoat_nao  # (04/12/2026) Hoạt náo 05–06/12: bảng 17 mã mục tiêu/đã bán, giao thu ngân
 CHANNEL_ACCESS_TOKEN = os.environ.get("LINE_CHANNEL_ACCESS_TOKEN", "")
@@ -1638,8 +1639,59 @@ def _gui_line_json(reply_token, to, messages):
     return r.status_code < 300
 
 
+def _khao_sat_kiem_tra():
+    """(20/12/2026) Khảo sát tất niên: gửi 1 lần cho 8 bạn (trong khung MO_GUI–HAN_CHOT), tới HAN_CHOT tổng hợp gửi anh."""
+    try:
+        now = _now_vn_datetime()
+        anh = lich_ban.get_quan_ly_uid()
+        if khao_sat.can_gui(now) and not khao_sat.danh_dau("gui"):
+            loi = []
+            for ten in khao_sat.DS_BAN:
+                uid = storage.get_user_id_da_dang_ky(ten)
+                ok = False
+                if uid:
+                    try:
+                        ok = _gui_line_json(None, uid, [khao_sat.the_khao_sat(ten), _tin_v2(khao_sat.tin_nhac(ten))])
+                    except Exception:
+                        traceback.print_exc()
+                print(f"[KHAO-SAT] gui {ten}: {'OK' if ok else 'LOI'}")
+                if not ok:
+                    loi.append(ten)
+            bao = f"📨 Em đã gửi khảo sát tất niên cho {len(khao_sat.DS_BAN) - len(loi)}/{len(khao_sat.DS_BAN)} bạn."
+            if loi:
+                bao += f"\n⚠️ Không nhắn riêng được: {', '.join(loi)} (có thể chưa kết bạn với bot) — anh hỏi giúp em nha."
+            _nhan_rieng(anh, bao)
+        if khao_sat.can_tong_hop(now) and not khao_sat.danh_dau("tong_hop"):
+            _nhan_rieng(anh, khao_sat.tin_tong_hop())
+    except Exception:
+        traceback.print_exc()
+
+
+def _xu_ly_postback_khao_sat(event):
+    """True = nút khảo sát tất niên, đã xử lý."""
+    kq = khao_sat.doc_postback(getattr(event.postback, "data", ""))
+    if not kq:
+        return False
+    if getattr(getattr(event, "delivery_context", None), "is_redelivery", False):
+        return True
+    uid = getattr(event.source, "user_id", None)
+    ten = storage.get_ten_ngan_tu_user_id(uid) if uid else None
+    if not ten:
+        _gui_line_json(event.reply_token, uid, [_tin_v2("Dạ em chưa biết tài khoản này là bạn nào, anh/chị báo anh Quí giúp em nha.")])
+        return True
+    cau, gt = kq
+    now = _now_vn_datetime()
+    r = khao_sat.ghi(ten, uid, cau, gt, now)
+    print(f"[KHAO-SAT] {ten} chon {cau}={gt} -> {r}")
+    _gui_line_json(event.reply_token, uid, [_tin_v2(khao_sat.tin_xac_nhan(ten, r))])
+    if r["tre"]:
+        _nhan_rieng(lich_ban.get_quan_ly_uid(), khao_sat.tin_tre_bao_anh(ten, r))
+    return True
+
+
 def _lich_ban_kiem_tra():
     """Chạy 5 phút/lần (scheduler): mở đợt thứ 7 9h00 + gửi bảng chốt 20h30."""
+    _khao_sat_kiem_tra()  # (20/12/2026) khảo sát tất niên đi chung lịch 5 phút
     try:
         now = _now_vn_datetime()
         gid = lich_ban.LICH_BAN_GROUP_ID
@@ -2708,6 +2760,11 @@ _LAN_BAM_GAN = {}  # (chat, nút) -> lúc trả bảng gần nhất
 def handle_postback(event):
     """(10/11/2026) Bấm ô trong MENU (thẻ trong nhóm hoặc menu chat riêng): không hiện chữ trong khung chat,
     bot chỉ trả đúng bảng."""
+    try:
+        if _xu_ly_postback_khao_sat(event):  # (20/12/2026) nút khảo sát tất niên
+            return
+    except Exception:
+        traceback.print_exc()
     lenh = menu_bot.lenh_tu_postback(getattr(event.postback, "data", ""))
     if not lenh:
         return
