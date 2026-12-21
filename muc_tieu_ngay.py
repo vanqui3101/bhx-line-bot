@@ -358,10 +358,11 @@ def _ap_t12_goc():
         # (21/12/2026 22h59) anh Quí: TRỨNG CÁC LOẠI phải xử lý HẾT TỒN trong 2–3 ngày, bán/nhập > 95%.
         #   Tồn POS 322 tối 21/12 = 40 hộp/vỉ (vịt hộp 10: 12, cút hộp 30: 13, gà ta hộp 6: 3, vịt bắc thảo: 14,
         #   gà hộp 10: -2) + lệnh về (POS 89) 22/12 gà ta 2, 23/12 vịt 5 + cút 5 = 52 -> 22–24/12 bán hết 52
-        #   (chia đều, thiếu dồn / dư giảm). 16–21/12 và 25–31/12 giữ 27 vỉ/ngày cố định như cũ.
+        #   (chia đều, thiếu dồn / dư giảm). 16–21/12 giữ 27 vỉ/ngày cố định.
+        #   (21/12 23h40) trứng gà hộp 10 NGƯNG tới khi có thông báo mở lại -> xả xong đợt này BỎ LUÔN mục tiêu trứng
+        #   (hết 24/12 không còn giai đoạn -> trứng tự ẩn khỏi thẻ ngày + MTKM)
         c[k]["giai_doan"] += [{"tu": "2026-12-16", "den": "2026-12-21", "muc_tieu": mt * 6, "mt_ngay_co_dinh": mt},
-                              {"tu": "2026-12-22", "den": "2026-12-24", "muc_tieu": 52},
-                              {"tu": "2026-12-25", "den": "2026-12-31", "muc_tieu": mt * 7, "mt_ngay_co_dinh": mt}]
+                              {"tu": "2026-12-22", "den": "2026-12-24", "muc_tieu": 52}]
     c["nam"]["muc_tieu"] = round(g["nam_t11"] * 1.2)
     c["c2"]["muc_tieu"] = round(g["c2_t11"] * 1.2)
     c["ng888"]["muc_tieu"] = round(g["ng888_t11"] * 1.1)

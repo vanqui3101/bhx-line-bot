@@ -173,8 +173,7 @@ MUC_TIEU_THANG = {
                            # (15/12/2026) 16–31/12: cố định TB ngày T11 (27 vỉ/ngày), không dồn
                            dict(_T12["trung"]["giai_doan"][1], nhan="16–21/12 · 27 vỉ/ngày cố định · giao Fresh"),
                            # (21/12/2026) 22–24/12 xả hết tồn trứng các loại (52 vỉ/hộp gồm hàng về) — chia đều, thiếu dồn
-                           dict(_T12["trung"]["giai_doan"][2], nhan="22–24/12 · xả hết tồn trứng các loại"),
-                           dict(_T12["trung"]["giai_doan"][3], nhan="25–31/12 · 27 vỉ/ngày cố định · giao Fresh")]},
+                           dict(_T12["trung"]["giai_doan"][2], nhan="22–24/12 · xả hết tồn trứng · xong là bỏ")]},
             {"key": "tao", "ten": "Táo Nam Phi 500g (hộp)", "truong": "tao_nam_phi_hop", "don_vi": "hop", "muc_tieu": 0,
              "cho": "thu_ngan", "chi_trong_giai_doan": True,
              "giai_doan": [dict(_T12["tao"]["giai_doan"][0], nhan="02–07/12 · theo lịch hàng về 10/15 hộp")]},
