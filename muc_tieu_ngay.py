@@ -50,7 +50,7 @@ TEN_NHAN_VIEN = ["Mi", "Quyên", "Sang", "Thi", "Ánh", "Linh", "Tiền", "Son"]
 # (06/12/2026) T12: từ 07/12 bỏ tồn kho dài hạn, thêm MIẾN TƯƠI 20 gói/ngày (tính riêng với nấm) — giao thu ngân
 # (06/12/2026 21h28) + dưa lưới tròn ruột cam 20 kg/ngày 07–08/12 (thu ngân)
 MUC_THU_NGAN = ["sk", "dm", "snack", "bt", "banh", "trung", "bido", "dualuoi", "dualeo", "muop", "chanh", "bap", "bixanh",
-                "tao", "quyt", "quytkg", "nam", "mien", "celano", "c2", "ng888", "tkdh", "kdr"]
+                "tao", "quyt", "quytkg", "lexanh", "nam", "mien", "celano", "c2", "ng888", "tkdh", "kdr"]
 # (23/11/2026) Fresh từ 24/11 chỉ bán RAU LÁ gói 500g/300g (min 40 gói/ngày); cá/trứng/heo đã ngưng
 # (30/11/2026) T12: + Thịt (kg, cả ngành thịt) thi đua sản lượng — giao Fresh
 # (06/12/2026 21h51) + chân giò heo Đức 15 kg/ngày 07–09/12 (Fresh)
@@ -106,6 +106,8 @@ MUC = {
     "chanh": {"ten": "Chanh không hạt", "don_vi": "kg", "vai_tro": "thu_ngan", "truong": "rau_x2.1233020000236", "nguyen": True},
     "bixanh": {"ten": "Bí xanh", "don_vi": "kg", "vai_tro": "thu_ngan", "truong": "rau_x2.2701122050000", "nguyen": True},
     # (06/12/2026) chân giò heo (ĐỨC) cân kg (mã 1232848000103) — không tính chân giò heo C.P
+    # (21/12/2026) lê xanh bán KG (thu ngân) — đếm đúng mã, không tính lê đường / lê khác
+    "lexanh": {"ten": "Lê xanh", "don_vi": "kg", "vai_tro": "thu_ngan", "truong": "rau_x2.1232854000058", "nguyen": True},
     # (19/12/2026) anh Quí: tính luôn hàng KM LÔ GÓI vào mục tiêu — gà mía Hàn Quốc 79k/con (Fresh, đếm con theo mã)
     "gamia": {"ten": "Gà mía Hàn Quốc", "don_vi": "con", "vai_tro": "fresh", "truong": "rau_x2.1233901000222",
               "nguyen": True},
@@ -138,7 +140,7 @@ NHAN_NGAN = {"sk": "sữa khô", "celano": "Celano", "dm": "đông mát", "hmp":
              "bap": "bắp Mỹ", "bt": "bánh tươi 1+1",
              "rau": "rau lá", "tkdh": "tồn kho dài hạn", "thit": "thịt",
              "bido": "bí đỏ hồ lô", "dualeo": "dưa leo", "muop": "mướp hương", "chanh": "chanh không hạt",
-             "bixanh": "bí xanh", "dualuoi": "dưa lưới", "changio": "chân giò Đức", "gamia": "gà mía", "hoatnao": "hoạt náo"}
+             "bixanh": "bí xanh", "dualuoi": "dưa lưới", "changio": "chân giò Đức", "gamia": "gà mía", "lexanh": "lê xanh", "hoatnao": "hoạt náo"}
 
 MUC_TIEU_THANG = {
     "2026-11": {
@@ -305,6 +307,11 @@ MUC_TIEU_THANG = {
                                   {"tu": "2026-12-21", "den": "2026-12-24", "muc_tieu": 51,
                                    "lich_ngay": {"2026-12-21": 10, "2026-12-22": 16, "2026-12-23": 10,
                                                  "2026-12-24": 15}}]},
+        # (21/12/2026) anh Quí: thêm LÊ XANH — theo lệnh hàng về POS 89 (21: 17,5 kg · 23: 17,5 · 25: 35) + thiếu dồn,
+        #   giao thu ngân; 21/12 về 17,5 kg đã bán hết 17,54 kg trong ngày
+        "lexanh": {"chi_trong_giai_doan": True,
+                   "giai_doan": [{"tu": "2026-12-21", "den": "2026-12-26", "muc_tieu": 70,
+                                  "lich_ngay": {"2026-12-21": 17.5, "2026-12-23": 17.5, "2026-12-25": 35}}]},
         # (19/12/2026) lô gói KM gà mía Hàn Quốc 79k/con 18–20/12 — theo lệnh hàng về POS 89 (18: 10, 19: 5, 20: 10) + dồn
         "gamia": {"chi_trong_giai_doan": True,
                   "giai_doan": [{"tu": "2026-12-18", "den": "2026-12-20", "muc_tieu": 25,
@@ -320,8 +327,9 @@ MUC_TIEU_THANG = {
         # (18/12/2026) bắp Mỹ 19–22/12 + bí xanh 23–25/12 áp THEO LỆNH HÀNG VỀ (POS 89 xem 18/12 13h45) + thiếu dồn
         #   (thay cho x1,5 / x3 sức bán cũ). Bắp: 19/12 về 63 trái (51 đặt gấp + 12 thường), 20/12 về 12; 21–22 chưa có
         #   lệnh. Bí xanh: 23/12 về 6 kg; 24–25 chưa có lệnh. Có lệnh mới thì cập nhật lich_ngay.
+        # (21/12/2026 22h59) anh Quí: BỎ bắp Mỹ từ 22/12 -> đợt kết thúc 21/12 (giữ lịch để số cũ không đổi)
         "bap": {"chi_trong_giai_doan": True,
-                "giai_doan": [{"tu": "2026-12-19", "den": "2026-12-22", "muc_tieu": 99,
+                "giai_doan": [{"tu": "2026-12-19", "den": "2026-12-21", "muc_tieu": 87,
                                "lich_ngay": {"2026-12-19": 63, "2026-12-20": 12, "2026-12-21": 12,
                                              "2026-12-22": 12}}]},  # (19/12) +21, 22/12
         "bixanh": {"chi_trong_giai_doan": True,
@@ -344,7 +352,16 @@ def _ap_t12_goc():
     #   (cá 64,78tr/30 ≈ 2,16tr/ngày · trứng 809/30 ≈ 27 vỉ/ngày), giao Fresh như đợt 01–14/12
     for k, goc in (("ca", "ca_t11"), ("trung", "trung_t11")):
         mt = round(g[goc] / g["so_ngay_t11"])
-        c[k]["giai_doan"].append({"tu": "2026-12-16", "den": "2026-12-31", "muc_tieu": mt * 16, "mt_ngay_co_dinh": mt})
+        if k == "ca":
+            c[k]["giai_doan"].append({"tu": "2026-12-16", "den": "2026-12-31", "muc_tieu": mt * 16, "mt_ngay_co_dinh": mt})
+            continue
+        # (21/12/2026 22h59) anh Quí: TRỨNG CÁC LOẠI phải xử lý HẾT TỒN trong 2–3 ngày, bán/nhập > 95%.
+        #   Tồn POS 322 tối 21/12 = 40 hộp/vỉ (vịt hộp 10: 12, cút hộp 30: 13, gà ta hộp 6: 3, vịt bắc thảo: 14,
+        #   gà hộp 10: -2) + lệnh về (POS 89) 22/12 gà ta 2, 23/12 vịt 5 + cút 5 = 52 -> 22–24/12 bán hết 52
+        #   (chia đều, thiếu dồn / dư giảm). 16–21/12 và 25–31/12 giữ 27 vỉ/ngày cố định như cũ.
+        c[k]["giai_doan"] += [{"tu": "2026-12-16", "den": "2026-12-21", "muc_tieu": mt * 6, "mt_ngay_co_dinh": mt},
+                              {"tu": "2026-12-22", "den": "2026-12-24", "muc_tieu": 52},
+                              {"tu": "2026-12-25", "den": "2026-12-31", "muc_tieu": mt * 7, "mt_ngay_co_dinh": mt}]
     c["nam"]["muc_tieu"] = round(g["nam_t11"] * 1.2)
     c["c2"]["muc_tieu"] = round(g["c2_t11"] * 1.2)
     c["ng888"]["muc_tieu"] = round(g["ng888_t11"] * 1.1)
@@ -700,7 +717,8 @@ _TU_KHOA = [
     ("kdr", r"kem\s*danh\s*rang|(?<![a-z0-9])kdr(?![a-z0-9])|(?<![a-z0-9])p\s?/\s?s(?![a-z0-9])|(?<![a-z0-9/])ps(?![a-z0-9])"),
     # (02/12/2026) "táo Nam Phi 500g 3 hộp": quy cách 500g là TÊN hàng, không phải số bán -> gộp vào từ khoá
     #   (trước đây bot đọc thành 500 hộp). Chỉ gộp số 3–4 chữ số + g/gr/gram (không gộp "2kg", "5 gói").
-    ("quyt", r"(?<![a-z0-9])quyt(?:\s*uc)?(?![a-z0-9])"),  # (10/12/2026)
+    ("quyt", r"(?<![a-z0-9])quyt(?:\s*uc)?(?![a-z0-9])"),
+    ("lexanh", r"(?<![a-z0-9])le\s*xanh(?![a-z0-9])"),  # (21/12) "lê xanh 3kg" (không bắt "lê" trơn: dễ lẫn "lẻ")  # (10/12/2026)
     ("tao", r"(?:tao\s*cherry|cherry|tao\s*nam\s*phi|(?<![a-z0-9])tao(?![a-z0-9]))"
             r"(?:\s*(?:hop\s*)?[1-9]\d{2,3}\s*(?:gram|gam|gr|g)(?![a-z0-9]))?"),
     # (29/11/2026) tồn kho dài hạn (báo "tkdh 30", "tồn kho 30", "nutri 12")

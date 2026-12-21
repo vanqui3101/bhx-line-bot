@@ -154,6 +154,7 @@ MUC_TIEU_THANG = {
                   ("dualuoi", "Dưa lưới ruột cam (kg)", "kg", ("07–08/12 · 20 kg/ngày",)),
                   ("changio", "Chân giò heo Đức (kg)", "kg", ("07–09/12 · 15 kg/ngày", "21–24/12 · lô gói theo hàng về")),
                   ("gamia", "Gà mía Hàn Quốc (con)", "con", ("18–20/12 · lô gói theo hàng về",)),
+                  ("lexanh", "Lê xanh (kg)", "kg", ("21–26/12 · theo lệnh hàng về",)),
                   ("dualeo", "Dưa leo (kg)", "kg", ("09–11/12 · theo lệnh hàng về",)),
                   ("muop", "Mướp hương (kg)", "kg", ("12–15/12 · theo lệnh hàng về",)),
                   ("quytkg", "Quýt giống Úc (kg)", "kg", ("17–19/12 · theo hàng về (thùng 9kg)",)),
@@ -170,7 +171,10 @@ MUC_TIEU_THANG = {
              "giai_doan": [{"tu": "2026-12-01", "den": "2026-12-14", "muc_tieu": _T12["trung"]["giai_doan"][0]["muc_tieu"],
                             "nhan": "01–14/12 · TB ngày T11 +30% · giao Fresh"},
                            # (15/12/2026) 16–31/12: cố định TB ngày T11 (27 vỉ/ngày), không dồn
-                           dict(_T12["trung"]["giai_doan"][1], nhan="16–31/12 · 27 vỉ/ngày cố định · giao Fresh")]},
+                           dict(_T12["trung"]["giai_doan"][1], nhan="16–21/12 · 27 vỉ/ngày cố định · giao Fresh"),
+                           # (21/12/2026) 22–24/12 xả hết tồn trứng các loại (52 vỉ/hộp gồm hàng về) — chia đều, thiếu dồn
+                           dict(_T12["trung"]["giai_doan"][2], nhan="22–24/12 · xả hết tồn trứng các loại"),
+                           dict(_T12["trung"]["giai_doan"][3], nhan="25–31/12 · 27 vỉ/ngày cố định · giao Fresh")]},
             {"key": "tao", "ten": "Táo Nam Phi 500g (hộp)", "truong": "tao_nam_phi_hop", "don_vi": "hop", "muc_tieu": 0,
              "cho": "thu_ngan", "chi_trong_giai_doan": True,
              "giai_doan": [dict(_T12["tao"]["giai_doan"][0], nhan="02–07/12 · theo lịch hàng về 10/15 hộp")]},
@@ -181,7 +185,7 @@ MUC_TIEU_THANG = {
             # (12/12/2026) bắp Mỹ 19–22/12 (cùng số với phân mục tiêu)
             {"key": "bap", "ten": "Bắp Mỹ (trái)", "truong": _MTN_MUC["bap"]["truong"], "don_vi": "trai", "muc_tieu": 0,
              "cho": "thu_ngan", "chi_trong_giai_doan": True, "nguyen": True, "san_ngay": _T12["bap"].get("san_ngay"),
-             "giai_doan": [dict(_T12["bap"]["giai_doan"][0], nhan="19–22/12 · theo lệnh hàng về")]},
+             "giai_doan": [dict(_T12["bap"]["giai_doan"][0], nhan="19–21/12 · theo lệnh hàng về")]},
             {"key": "tkdh", "ten": "Tồn kho dài hạn (sp)", "truong": "tkdh_ban_tong", "don_vi": "sp",
              "muc_tieu": _T12["tkdh"]["muc_tieu"], "cho": "thu_ngan", "ngung_tu": "2026-12-07"},  # (06/12) bỏ từ 07/12
             # (06/12/2026) miến tươi tính riêng với nấm: 20 gói/ngày cố định 07–31/12
