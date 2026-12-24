@@ -594,11 +594,10 @@ def _xu_ly_postback_do_luong(event):
     la_anh = uid and uid == lich_ban.get_quan_ly_uid()
     nguoi_bam = storage.get_ten_ngan_tu_user_id(uid) if uid else None
     print(f"[DO-LUONG] bam {ten} boi {'anh' if la_anh else nguoi_bam} ({source_type})")
-    if ten not in do_luong.NV:
+    if ten not in do_luong.MENU:
         return True
     if la_anh:
-        kq = do_luong.tinh_ban(ten, now.year, now.month, now.date())
-        _gui_line_json(event.reply_token, nhom or uid, [do_luong.the_ban(kq)])
+        _gui_line_json(event.reply_token, nhom or uid, [do_luong.the_cho(ten, now.year, now.month, now.date())])
         return True
     if not nguoi_bam:
         _gui_line_json(event.reply_token, None, [_tin_v2(
@@ -610,8 +609,7 @@ def _xu_ly_postback_do_luong(event):
             f"{dx[0]} {nguoi_bam} ơi, {dx[1]} không có quyền xem bảng của {ten}. "
             f"{dx[0]} chỉ bấm được tên của {dx[1]} thôi ạ.")])
         return True
-    kq = do_luong.tinh_ban(ten, now.year, now.month, now.date())
-    ok = _gui_line_json(None, uid, [do_luong.the_ban(kq)])
+    ok = _gui_line_json(None, uid, [do_luong.the_cho(ten, now.year, now.month, now.date())])
     print(f"[DO-LUONG] gui rieng {ten}: {'OK' if ok else 'LOI'}")
     if not ok:
         _gui_line_json(event.reply_token, None, [_tin_v2(
@@ -629,9 +627,10 @@ def do_luong_kiem_tra():
     if not cham_cong.khoa_dung(data.get("khoa")):
         abort(403)
     now = _now_vn_datetime()
-    ten = data.get("ten") if data.get("ten") in do_luong.NV else "Thi"
+    ten = data.get("ten") if data.get("ten") in do_luong.MENU else "Thi"
     the = {"menu": do_luong.the_menu(now.year, now.month),
-           "bang": do_luong.the_ban(do_luong.tinh_ban(ten, now.year, now.month, now.date())),
+           "bang": do_luong.the_cho(ten, now.year, now.month, now.date()),
+           "bang_son": do_luong.the_cho("Son", now.year, now.month, now.date()),
            "xep_hang": do_luong.the_xep_hang(now.year, now.month, now.date())}
     kq = {}
     for k, msg in the.items():

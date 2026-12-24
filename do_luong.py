@@ -24,7 +24,9 @@ import muc_tieu_ngay
 import cham_cong
 import lich_ban
 
-NV = ["Mi", "Quyên", "Sang", "Thi", "Ánh", "Linh", "Tiền"]  # trừ Son
+NV = ["Mi", "Quyên", "Sang", "Thi", "Ánh", "Linh", "Tiền"]  # có mục tiêu (xếp hạng tháng)
+NV_CHAM_CONG = ["Son"]  # (24/12/2026) không có mục tiêu -> bảng chỉ có chấm công
+MENU = NV + NV_CHAM_CONG
 VT_TEN = {"thu_ngan": "Thu ngân", "fresh": "Fresh", "fmcg": "FMCG"}
 XANH, DO, XAM, CHU, NEN = "#0F6E56", "#E24B4A", "#999999", "#333333", "#F1EFE8"
 
@@ -363,10 +365,10 @@ def the_ban(kq):
 
 def the_menu(nam, thang):
     nut = [{"type": "button", "style": "secondary", "height": "sm", "flex": 1,
-            "action": {"type": "postback", "label": ten, "data": f"mtnv|{ten}"}} for ten in NV]
+            "action": {"type": "postback", "label": ten, "data": f"mtnv|{ten}"}} for ten in MENU]
     hang = [{"type": "box", "layout": "horizontal", "spacing": "sm", "contents": nut[i:i + 2]}
             for i in range(0, len(nut), 2)]
-    if len(NV) % 2:
+    if len(MENU) % 2:
         hang[-1]["contents"].append({"type": "box", "layout": "vertical", "flex": 1, "contents": [_t(".", size="xs", color="#FFFFFF")]})
     return {"type": "flex", "altText": "Menu bảng tháng nhân viên",
             "contents": {"type": "bubble", "header": {"type": "box", "layout": "vertical",
@@ -408,3 +410,69 @@ def the_xep_hang(nam, thang, hom_nay):
                          "footer": {"type": "box", "layout": "vertical", "contents": [
                              _t("Chấp hành gồm: chấm công (trễ / bỏ ca / không chấm), NVĐD xác nhận, lịch bận, "
                                 "chấm điểm siêu thị · Đỏ = chưa đạt", size="xxs", color=XAM)]}}}
+
+
+# ---------------------------------------------------------------------------
+# (24/12/2026) BẢNG CHỈ CÓ CHẤM CÔNG (Son — không có mục tiêu)
+# ---------------------------------------------------------------------------
+def the_cham_cong(kq):
+    ca = kq["cc"]
+    pct = (ca["dung"] / ca["tong"] * 100) if ca["tong"] else None
+    loi = []
+    if ca["tre"]:
+        loi.append(f"Trễ: {ca['tre']} lần ({ca['phut']} phút)")
+    if ca["bo_ca"]:
+        loi.append(f"Bỏ ca: {ca['bo_ca']}")
+    if ca["khong_cham"]:
+        loi.append(f"Không chấm: {ca['khong_cham']}")
+    tong = {"type": "bubble", "size": "giga",
+            "header": {"type": "box", "layout": "vertical", "backgroundColor": "#E1F5EE", "contents": [
+                _t(f"🕐 {kq['ten'].upper()} – CHẤM CÔNG THÁNG {kq['thang']}/{kq['nam']}", weight="bold", size="lg",
+                   color="#085041"),
+                _t(f"Tính tới {kq['den']:02d}/{kq['thang']:02d} · {kq['so_lam']} ngày làm · {kq['so_off']} ngày off",
+                   size="sm", color=XANH)]},
+            "body": {"type": "box", "layout": "vertical", "spacing": "sm", "contents": [
+                {"type": "box", "layout": "vertical", "backgroundColor": NEN, "cornerRadius": "8px", "paddingAll": "8px",
+                 "contents": [_t("Đúng giờ", size="xxs", color=XAM),
+                              _t(f"{_pt(pct)}  ({ca['dung']}/{ca['tong']} ngày)" if ca["tong"] else "chưa có số",
+                                 size="lg", weight="bold", color=_mau_pct(pct, 90))]}]
+                + [_t("• " + x, size="sm", color=DO) for x in loi]
+                + ([] if loi or not ca["tong"] else [_t("👍 Không trễ, không bỏ ca.", size="sm", color=XANH)])},
+            "footer": {"type": "box", "layout": "vertical", "contents": [
+                _t("Trễ: chấm sau giờ vào ca bắt đầu · Bỏ ca: không có ca bắt đầu trong bản chấm", size="xxs", color=XAM)]}}
+    the = [tong]
+    n = len(kq["ngays"])
+    for tu in range(0, n, 16):
+        rows = [{"type": "box", "layout": "horizontal", "contents": [_o("Ngày", 3, XAM, "start"), _o("Chấm công", 6, XAM)]},
+                {"type": "separator", "margin": "sm"}]
+        for x in kq["ngays"][tu:min(tu + 16, n)]:
+            d = x["ngay"][8:10] + "/" + x["ngay"][5:7]
+            ch = x["cham"] or {}
+            k = ch.get("kq")
+            if k == "dung":
+                v, m = ch.get("luc") or "✓", XANH
+            elif k == "tre":
+                v, m = f"{ch.get('luc')} · trễ {ch.get('phut')}p", DO
+            elif k == "bo_ca":
+                v, m = f"bỏ ca · chấm {ch.get('luc')}", DO
+            elif k == "khong_cham":
+                v, m = "không chấm", DO
+            elif k == "off":
+                v, m = "off", XAM
+            else:
+                v, m = "chưa có số", XAM
+            rows.append({"type": "box", "layout": "horizontal", "paddingTop": "4px", "paddingBottom": "4px",
+                         "contents": [_o(d, 3, CHU if k else XAM, "start"), _o(v, 6, m)]})
+        the.append({"type": "bubble", "size": "giga",
+                    "header": {"type": "box", "layout": "vertical", "contents": [
+                        _t(f"{kq['ten']} – ngày {tu + 1:02d}–{min(tu + 16, n):02d}/{kq['thang']:02d}",
+                           weight="bold", size="md", color=CHU)]},
+                    "body": {"type": "box", "layout": "vertical", "contents": rows}})
+    return {"type": "flex", "altText": f"Chấm công tháng {kq['thang']} của {kq['ten']}",
+            "contents": {"type": "carousel", "contents": the}}
+
+
+def the_cho(ten, nam, thang, hom_nay):
+    """Thẻ đúng loại cho từng bạn (Son: chỉ chấm công)."""
+    kq = tinh_ban(ten, nam, thang, hom_nay)
+    return the_cham_cong(kq) if ten in NV_CHAM_CONG else the_ban(kq)
