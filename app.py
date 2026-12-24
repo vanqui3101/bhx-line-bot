@@ -455,9 +455,17 @@ def cham_cong_nap():
     if not cham_cong.khoa_dung(data.get("khoa")):
         abort(403)
     now = _now_vn_datetime()
-    ngay, luc = now.strftime("%Y-%m-%d"), now.strftime("%H:%M")
-    if data.get("ngay") and data.get("ngay") != ngay:
-        return {"ok": False, "loi": f"ngay nap {data.get('ngay')} khac hom nay {ngay}"}, 400
+    hom_nay, luc = now.strftime("%Y-%m-%d"), now.strftime("%H:%M")
+    ngay = str(data.get("ngay") or hom_nay)
+    try:
+        d_nap = _dt.strptime(ngay, "%Y-%m-%d")
+    except ValueError:
+        return {"ok": False, "loi": f"ngay khong hop le: {ngay}"}, 400
+    if ngay > hom_nay:
+        return {"ok": False, "loi": f"ngay {ngay} chua toi"}, 400
+    if (now.replace(tzinfo=None) - d_nap).days > 70:
+        return {"ok": False, "loi": f"ngay {ngay} qua cu (qua 70 ngay)"}, 400
+    gui_anh = bool(data.get("gui_anh"))
     if data.get("loi"):
         cham_cong.luu_loi(ngay, data.get("loi"), luc)
         print(f"[CHAM-CONG] ghi loi {ngay} {luc}: {data.get('loi')}")
@@ -470,48 +478,45 @@ def cham_cong_nap():
     cu, _, _, _ = cham_cong.lay(ngay)
     if cu:
         chuan["cham"] = cham_cong.gop_cham(cu.get("cham"), chuan["cham"])
-    cham_cong.luu_so(ngay, chuan, luc)
-    print(f"[CHAM-CONG] nap so {ngay} {luc}: phan ca {len(chuan['phan_ca'])}, cham {len(chuan['cham'])}")
-    da_gui = _cham_cong_gui_anh(ngay, now, chi_khi_toi_gio=True)
-    return {"ok": True, "luc": luc, "so_phan_ca": len(chuan["phan_ca"]), "so_cham": len(chuan["cham"]),
-            "da_gui_anh": da_gui, "bao_cao": cham_cong.tin_bao_cao(ngay, chuan, luc)}
-
-
-def _cham_cong_gui_anh(ngay, now, chi_khi_toi_gio=False):
-    """Gửi riêng anh báo cáo chấm công (1 lần/ngày). Trả True nếu vừa gửi."""
-    if cham_cong.da_moc(ngay, "bao_anh"):
-        return False
-    if chi_khi_toi_gio and now.strftime("%H:%M") < cham_cong.GIO_GUI_ANH:
-        return False
-    data, luc_nap, _, _ = cham_cong.lay(ngay)
-    anh = lich_ban.get_quan_ly_uid()
-    if not data or not anh:
-        return False
-    if _gui_line_json(None, anh, [_tin_v2(cham_cong.tin_bao_cao(ngay, data, luc_nap))]):
-        cham_cong.dat_moc(ngay, "bao_anh")
-        print(f"[CHAM-CONG] da gui anh bao cao {ngay} (so luc {luc_nap})")
-        return True
-    return False
-
-
-def _cham_cong_18h15():
-    """Dự phòng 18h15: chưa gửi thì gửi bằng số mới nhất; chưa có số thì báo anh 1 lần."""
-    try:
-        now = _now_vn_datetime()
-        ngay = now.strftime("%Y-%m-%d")
-        if cham_cong.da_moc(ngay, "bao_anh"):
-            return
-        if _cham_cong_gui_anh(ngay, now):
-            return
-        if cham_cong.da_moc(ngay, "bao_chua_co"):
-            return
+    luc_luu = luc if ngay == hom_nay else cham_cong.LUC_HET_NGAY  # ngày đã qua -> xét đủ ca
+    cham_cong.luu_so(ngay, chuan, luc_luu)
+    print(f"[CHAM-CONG] nap so {ngay} luc {luc} (gui_anh={gui_anh}): phan ca {len(chuan['phan_ca'])}, cham {len(chuan['cham'])}")
+    bao_cao = cham_cong.tin_bao_cao(ngay, chuan, luc_luu)
+    da_gui = False
+    if gui_anh:
+        # (24/12/2026) Anh Quí nhắn "nạp số" -> gửi riêng anh ngay, lần nào cũng gửi
         anh = lich_ban.get_quan_ly_uid()
-        _, _, loi, luc_loi = cham_cong.lay(ngay)
-        if anh and _gui_line_json(None, anh, [_tin_v2(cham_cong.tin_chua_co(ngay, loi, luc_loi))]):
-            cham_cong.dat_moc(ngay, "bao_chua_co")
-            print(f"[CHAM-CONG] 18h15 chua co so {ngay} -> da bao anh")
-    except Exception:
-        traceback.print_exc()
+        da_gui = bool(anh) and _gui_line_json(None, anh, [_tin_v2(bao_cao)])
+        print(f"[CHAM-CONG] gui anh bao cao {ngay}: {'OK' if da_gui else 'LOI'}")
+    return {"ok": True, "ngay": ngay, "luc": luc, "so_phan_ca": len(chuan["phan_ca"]),
+            "so_cham": len(chuan["cham"]), "da_gui_anh": da_gui, "bao_cao": bao_cao}
+
+
+def _xu_ly_lenh_cham_cong_thang(event, text, source_type, target_id):
+    """(24/12/2026) "chấm công tháng" / "chấm công tháng 12": bảng tổng hợp tháng — chỉ anh Quí, chat riêng.
+    Tin trả lời (miễn phí). Trả True nếu đã xử lý."""
+    lenh = cham_cong.doc_lenh_thang(text)
+    if lenh is None:
+        return False
+    la_anh = getattr(event.source, "user_id", None) == lich_ban.get_quan_ly_uid()
+    if source_type != "user":
+        if la_anh:
+            _gui_line_json(event.reply_token, None, [_tin_v2("Bảng chấm công tháng anh nhắn riêng với bot giúp em nha.")])
+        return True
+    if not la_anh:
+        return False
+    now = _now_vn_datetime()
+    thang, nam = lenh
+    thang = thang or now.month
+    if not 1 <= thang <= 12:
+        _gui_line_json(event.reply_token, target_id, [_tin_v2("Tháng không hợp lệ, anh gõ \"chấm công tháng 12\" giúp em.")])
+        return True
+    nam = nam or (now.year if thang <= now.month else now.year - 1)
+    import calendar as _cal
+    so_ngay = now.day if (nam, thang) == (now.year, now.month) else _cal.monthrange(nam, thang)[1]
+    _gui_line_json(event.reply_token, target_id, [cham_cong.the_thang(nam, thang, so_ngay)])
+    print(f"[CHAM-CONG] bang thang {thang}/{nam} -> anh")
+    return True
 
 
 def _xu_ly_lenh_cham_cong(event, text, source_type, target_id):
@@ -1301,10 +1306,6 @@ if BAT_NHAC_TU_DONG:
 scheduler.add_job(lambda: _lich_ban_kiem_tra(),
                    CronTrigger(minute="*/5", timezone=_TZ_VN_SCHEDULER),
                    misfire_grace_time=240, coalesce=True, max_instances=1)
-# (24/12/2026) CHẤM CÔNG: 18h15 dự phòng — chưa gửi anh thì gửi bằng số mới nhất / báo chưa có số
-scheduler.add_job(lambda: _cham_cong_18h15(),
-                   CronTrigger(hour=18, minute=15, timezone=_TZ_VN_SCHEDULER),
-                   misfire_grace_time=1800, coalesce=True, max_instances=1)
 # (04/12/2026) NHẮC VIỆC NHẮN RIÊNG — 18h NVĐD, 19h chấm điểm (anh + Thi), 19h30 NVĐD lần 2,
 # 21h báo anh ai chưa xác nhận
 # (08/12/2026) Thi đổi thành 10h + 17h + 19h (trước là 16h + 19h); 22h30 nhắc Thi đi ngủ sớm
@@ -2276,6 +2277,9 @@ def handle_text_message(event):
         # (24/12/2026) "chấm công" -> bảng chấm công mới nhất (nhóm: ai cũng gõ được; riêng: anh Quí)
         if cham_cong.doc_lenh(text) is not None:
             if _xu_ly_lenh_cham_cong(event, text, source_type, target_id):
+                return
+        if cham_cong.doc_lenh_thang(text) is not None:
+            if _xu_ly_lenh_cham_cong_thang(event, text, source_type, target_id):
                 return
         # NHẬT KÝ TIN NHẮN NHÂN VIÊN (MỚI 08/09/2026) — lưu lại MỌI tin nhắn
         # trong nhóm của bạn nào đã ĐĂNG KÝ tên (qua "DK <Tên>" hoặc tự học

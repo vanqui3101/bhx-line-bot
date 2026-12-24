@@ -22,9 +22,10 @@ import storage
 KHOA_BAM = "856d7669f4e95fa79536196032339eacd2c753c174a790cb24e95c51df31e41f"
 MA_QUAN_LY = "227216"  # anh Quí — không tính vào báo cáo
 CA_BD = {1: "05:30", 2: "08:00", 3: "12:00", 4: "14:00", 5: "16:00", 6: "18:00"}
-GIO_GUI_ANH = "17:55"   # có số từ giờ này trở đi -> gửi anh ngay (1 lần/ngày)
+LUC_HET_NGAY = "23:59"  # nạp số ngày đã qua -> coi như đã hết ngày (xét đủ mọi ca)
 
 _LENH = re.compile(r"^\s*cham\s*cong(?:\s+(\d{1,2})\s*[/-]\s*(\d{1,2}))?\s*[.!?]*\s*$")
+_LENH_THANG = re.compile(r"^\s*cham\s*cong\s*thang(?:\s*(\d{1,2})(?:\s*[/-]\s*(\d{4}))?)?\s*[.!?]*\s*$")
 
 
 def _khong_dau(s):
@@ -39,6 +40,16 @@ def doc_lenh(text):
     if not m:
         return None
     return (int(m.group(1)), int(m.group(2))) if m.group(1) else (None, None)
+
+
+def doc_lenh_thang(text):
+    """None nếu không phải lệnh tháng; (None, None) = tháng này; (thang, nam|None)."""
+    m = _LENH_THANG.match(_khong_dau(text))
+    if not m:
+        return None
+    if not m.group(1):
+        return (None, None)
+    return (int(m.group(1)), int(m.group(2)) if m.group(2) else None)
 
 
 def khoa_dung(khoa):
@@ -160,7 +171,7 @@ def danh_gia(data, luc_nap):
     Có phân ca mà không có tên trên trang chấm công (đã tới giờ vào ca) -> Không chấm.
     Chấm sớm không sao. Bạn vào ca sau giờ nạp số thì chưa xét (không ghi mục nào)."""
     cham = {c["ma"]: c for c in data["cham"]}
-    kq = {"dung": [], "tre": [], "bo_ca": [], "khong_cham": [], "off": []}
+    kq = {"dung": [], "tre": [], "bo_ca": [], "khong_cham": [], "off": [], "chi_tiet": {}}
     for p in data["phan_ca"]:
         if p["ma"] == MA_QUAN_LY:
             continue
@@ -168,29 +179,38 @@ def danh_gia(data, luc_nap):
         if not cas:
             kq["off"].append(ten)
             continue
+        ct = kq["chi_tiet"].setdefault(p["ma"], {"ten": ten, "kq": None, "phut": 0})
         ca_dau = cas[0]
         bd = CA_BD[ca_dau]
         c = cham.get(p["ma"])
         if not c:
             if luc_nap and _phut(luc_nap) < _phut(bd):
+                kq["chi_tiet"].pop(p["ma"], None)
                 continue  # chưa tới giờ vào ca lúc nạp số -> chưa xét
             kq["khong_cham"].append(f"{ten} (phân ca {_ds_ca(cas)})")
+            ct["kq"] = "khong_cham"
             continue
         if ca_dau not in c["cas"]:
             kq["bo_ca"].append(f"{ten} – phân {_ds_ca(cas)}, bỏ ca {ca_dau}, chấm {c['luc']}")
+            ct["kq"] = "bo_ca"
             continue
         tre = _phut(c["luc"]) - _phut(bd)
         if tre > 0:
             kq["tre"].append(f"{ten} chấm {c['luc']} – ca {ca_dau} vào {bd}, trễ {tre} phút")
+            ct["kq"], ct["phut"] = "tre", tre
         else:
             kq["dung"].append(f"{ten} {c['luc']}")
+            ct["kq"] = "dung"
     return kq
 
 
 def tin_bao_cao(ngay, data, luc_nap):
     kq = danh_gia(data, luc_nap)
     d = datetime.strptime(ngay, "%Y-%m-%d").strftime("%d/%m")
-    dong = [f"📋 CHẤM CÔNG {d} (số cập nhật lúc {luc_nap})"]
+    if luc_nap == LUC_HET_NGAY:
+        dong = [f"📋 CHẤM CÔNG {d} (ngày đã qua, xét đủ ca)"]
+    else:
+        dong = [f"📋 CHẤM CÔNG {d} (số cập nhật lúc {luc_nap})"]
 
     def khoi(icon, tieu_de, ds, xuong_dong=True):
         if not ds:
@@ -221,3 +241,70 @@ def tin_chua_co(ngay, loi=None, luc_loi=None):
     else:
         t += "\nMáy tính chưa mở hoặc Chrome chưa chạy nên chưa nạp được số."
     return t
+
+
+# ---------------------------------------------------------------------------
+# (24/12/2026) BẢNG TỔNG HỢP THÁNG — số ngày làm, trễ (lần + tổng phút), bỏ ca, không chấm
+# ---------------------------------------------------------------------------
+def cac_ngay_trong_thang(nam, thang):
+    conn = _conn()
+    try:
+        rows = conn.execute("SELECT ngay, data_json, luc_nap FROM cham_cong WHERE ngay LIKE ? AND data_json IS NOT NULL "
+                            "ORDER BY ngay", (f"{nam:04d}-{thang:02d}-%",)).fetchall()
+    finally:
+        conn.close()
+    return [(r[0], json.loads(r[1]), r[2]) for r in rows]
+
+
+def thong_ke_thang(nam, thang):
+    """Trả (danh sách dòng đã sắp xếp, số ngày có số)."""
+    tk = {}
+    ngays = cac_ngay_trong_thang(nam, thang)
+    for ngay, data, luc in ngays:
+        for ma, ct in danh_gia(data, luc)["chi_tiet"].items():
+            if not ct["kq"]:
+                continue
+            d = tk.setdefault(ma, {"ten": ct["ten"], "ngay_lam": 0, "tre": 0, "phut": 0, "bo_ca": 0, "khong_cham": 0})
+            d["ten"] = ct["ten"]
+            d["ngay_lam"] += 1
+            if ct["kq"] == "tre":
+                d["tre"] += 1
+                d["phut"] += ct["phut"]
+            elif ct["kq"] in ("bo_ca", "khong_cham"):
+                d[ct["kq"]] += 1
+    ds = sorted(tk.values(), key=lambda d: (-(d["tre"] + d["bo_ca"] + d["khong_cham"]), -d["phut"], d["ten"]))
+    return ds, len(ngays)
+
+
+def the_thang(nam, thang, so_ngay_den):
+    """Thẻ Flex bảng tháng. so_ngay_den: số ngày tính tới (tháng này = hôm nay, tháng cũ = số ngày của tháng)."""
+    ds, co_so = thong_ke_thang(nam, thang)
+    XANH, DO, XAM, CHU = "#1D9E75", "#E24B4A", "#999999", "#333333"
+
+    def o(t, flex, mau=CHU, dam=False, canh="center", sz="sm"):
+        return {"type": "text", "text": str(t), "flex": flex, "size": sz, "color": mau, "align": canh,
+                "weight": "bold" if dam else "regular", "wrap": True}
+
+    hang = [{"type": "box", "layout": "horizontal", "paddingBottom": "6px", "contents": [
+        o("Tên", 3, XAM, canh="start", sz="xs"), o("Ngày có ca", 2, XAM, sz="xs"), o("Trễ", 3, XAM, sz="xs"),
+        o("Bỏ ca", 2, XAM, sz="xs"), o("Không chấm", 2, XAM, sz="xs")]},
+        {"type": "separator"}]
+    for d in ds:
+        tre = f"{d['tre']} lần · {d['phut']}p" if d["tre"] else "0"
+        hang.append({"type": "box", "layout": "horizontal", "paddingTop": "8px", "paddingBottom": "8px", "contents": [
+            o(d["ten"], 3, canh="start", dam=True), o(d["ngay_lam"], 2),
+            o(tre, 3, DO if d["tre"] else XAM, dam=bool(d["tre"])),
+            o(d["bo_ca"], 2, DO if d["bo_ca"] else XAM, dam=bool(d["bo_ca"])),
+            o(d["khong_cham"], 2, DO if d["khong_cham"] else XAM, dam=bool(d["khong_cham"]))]})
+        hang.append({"type": "separator"})
+    if not ds:
+        hang.append(o("Chưa có số chấm công nào trong tháng này.", 1, XAM, canh="start"))
+    bubble = {"type": "bubble", "size": "giga",
+              "header": {"type": "box", "layout": "vertical", "backgroundColor": "#E1F5EE", "contents": [
+                  {"type": "text", "text": f"📋 CHẤM CÔNG THÁNG {thang}/{nam}", "weight": "bold", "size": "lg", "color": "#085041"},
+                  {"type": "text", "text": f"BHX 8363 · đã có số {co_so}/{so_ngay_den} ngày", "size": "sm", "color": "#0F6E56"}]},
+              "body": {"type": "box", "layout": "vertical", "contents": hang},
+              "footer": {"type": "box", "layout": "vertical", "contents": [
+                  {"type": "text", "wrap": True, "size": "xs", "color": XAM,
+                   "text": "Xếp nhiều lỗi nhất lên đầu · Trễ: chấm sau giờ vào ca bắt đầu · Bỏ ca: không có ca bắt đầu trong bản chấm · Chỉ tính ngày đã có số"}]}}
+    return {"type": "flex", "altText": f"Chấm công tháng {thang}/{nam}", "contents": bubble}
