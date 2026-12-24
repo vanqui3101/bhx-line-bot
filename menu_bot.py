@@ -444,6 +444,8 @@ def build_the_ln_fresh(p):
 def build_the_muc_tieu_hom_nay(hom_nay_str):
     """Trả về ([(alt, bubble)], None) hoặc (None, câu báo lỗi). (03/12/2026) 2 thẻ riêng thu ngân / fresh."""
     import muc_tieu_flex
+    if muc_tieu_ngay.la_ngay_nghi(hom_nay_str):  # (24/12/2026)
+        return None, muc_tieu_ngay.tb_ngay_nghi(hom_nay_str)
     ch = muc_tieu_ngay.tinh_cua_hang(hom_nay_str)
     if ch is None:
         return None, "Tháng này chưa cài mục tiêu ngày anh ạ."

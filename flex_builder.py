@@ -542,7 +542,10 @@ def build_category_flex_message(ngay, ten_st, payload, kq=None, gio=None):
     dong = kq.get("dong") or []
     tien_do = kq.get("pct_tien_do", 0)
     body = []
-    if dong:
+    if kq.get("nghi"):  # (24/12/2026) ngày tạm nghỉ MTKM: không hiện bảng mục tiêu ngày
+        body.append({"type": "box", "layout": "vertical", "paddingAll": "12px", "contents": [
+            {"type": "text", "text": kq["nghi"], "size": "md", "weight": "bold", "color": MTKM_GOLD_TEXT, "wrap": True}]})
+    elif dong:
         # (02/11/2026) Bảng KẺ Ô như Excel cho dễ nhìn: mỗi ô có viền, số không dính nhau
         cot = (32, 15, 16, 18, 19)
 

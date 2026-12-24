@@ -309,9 +309,11 @@ MUC_TIEU_THANG = {
                                                  "2026-12-24": 15}}]},
         # (21/12/2026) anh Quí: thêm LÊ XANH — theo lệnh hàng về POS 89 (21: 17,5 kg · 23: 17,5 · 25: 35) + thiếu dồn,
         #   giao thu ngân; 21/12 về 17,5 kg đã bán hết 17,54 kg trong ngày
+        # (24/12/2026) POS 89: 25/12 về 70 kg (thêm 1 lệnh 35 kg NCC khác, đặt 23/12) -> lịch 25/12 = 70 kg;
+        #   25/12 tạm nghỉ MTKM nên 26/12 = phần còn lại (105 kg - đã bán 21–25/12)
         "lexanh": {"chi_trong_giai_doan": True,
-                   "giai_doan": [{"tu": "2026-12-21", "den": "2026-12-26", "muc_tieu": 70,
-                                  "lich_ngay": {"2026-12-21": 17.5, "2026-12-23": 17.5, "2026-12-25": 35}}]},
+                   "giai_doan": [{"tu": "2026-12-21", "den": "2026-12-26", "muc_tieu": 105,
+                                  "lich_ngay": {"2026-12-21": 17.5, "2026-12-23": 17.5, "2026-12-25": 70}}]},
         # (19/12/2026) lô gói KM gà mía Hàn Quốc 79k/con 18–20/12 — theo lệnh hàng về POS 89 (18: 10, 19: 5, 20: 10) + dồn
         "gamia": {"chi_trong_giai_doan": True,
                   "giai_doan": [{"tu": "2026-12-18", "den": "2026-12-20", "muc_tieu": 25,
@@ -381,6 +383,24 @@ def _d(s):
 
 def _s(d):
     return d.strftime("%Y-%m-%d")
+
+
+# (24/12/2026) anh Quí: "tắt hết mục tiêu khuyến mãi tạm thời — 25/12 off 1 ngày, 26/12 làm lại".
+#   Ngày nghỉ: không giao/chia mục tiêu, không nhận báo cáo, không CHỐT SỐ, thẻ MTKM chỉ ghi "tạm nghỉ".
+#   Số POS bán ra ngày nghỉ VẪN cộng vào lũy kế + phần dồn -> ngày chạy lại tính tiếp từ số thật đã bán.
+NGAY_NGHI_MTKM = {"2026-12-25"}
+
+
+def la_ngay_nghi(ngay_str):
+    return str(ngay_str)[:10] in NGAY_NGHI_MTKM
+
+
+def tb_ngay_nghi(ngay_str):
+    d = _d(str(ngay_str)[:10])
+    sau = d + timedelta(days=1)
+    while _s(sau) in NGAY_NGHI_MTKM:
+        sau += timedelta(days=1)
+    return f"📌 {d.strftime('%d/%m')} tạm nghỉ mục tiêu khuyến mãi – {sau.strftime('%d/%m')} chạy lại bình thường."
 
 
 def bo_dau(s):
@@ -536,6 +556,8 @@ def _mt_ngay_muc(cfg_thang, key, theo_ngay, ngay, dau_thang, cuoi_thang):
 def tinh_cua_hang(ngay_str):
     """Mục tiêu ngày + số POS của cửa hàng tại 1 ngày.
     Trả về {"ngay", "ngay_thu", "so_ngay", "co_pos", "ngay_thieu", "muc": {key: {...}}} hoặc None nếu tháng chưa cài mục tiêu."""
+    if la_ngay_nghi(ngay_str):
+        return None  # (24/12/2026) ngày tạm nghỉ MTKM: không có mục tiêu (nơi gọi tự báo câu "tạm nghỉ")
     ngay = _d(ngay_str)
     cfg_thang = MUC_TIEU_THANG.get(ngay.strftime("%Y-%m"))
     if not cfg_thang:
@@ -576,7 +598,7 @@ def tinh_cua_hang(ngay_str):
         mai = ngay + timedelta(days=1)
         mt_mai = None
         # (06/12/2026) xét giai đoạn CỦA NGÀY MAI (bí đỏ 06/12 = 6 kg, 07–08/12 = 10 kg là 2 giai đoạn nối nhau)
-        if (mai <= cuoi_thang and not (_chi_gd(c, mai) and not any(_d(g["tu"]) <= mai <= _d(g["den"])
+        if (mai <= cuoi_thang and not la_ngay_nghi(_s(mai)) and not (_chi_gd(c, mai) and not any(_d(g["tu"]) <= mai <= _d(g["den"])
                                                                   for g in c.get("giai_doan", [])))
                 and not (c.get("ngung_tu") and mai >= _d(c["ngung_tu"]))):
             theo_ngay_mai = dict(theo_ngay)
@@ -602,8 +624,10 @@ def tinh_cua_hang(ngay_str):
         muc["trung"]["tien"] = _tien_trung(p_hom_nay)
     if "heo" in muc:
         muc["heo"]["da_mo"] = (p_hom_nay or {}).get("heo_cp_damo_kg")
+    mai_s = _s(ngay + timedelta(days=1))
     return {"ngay": ngay_str, "ngay_thu": ngay.day, "so_ngay": cuoi_thang.day,
             "co_pos": p_hom_nay is not None,
+            "mai_nghi": tb_ngay_nghi(mai_s) if la_ngay_nghi(mai_s) else None,  # (24/12/2026)
             # các mục đang áp dụng hôm đó (thi đua theo chu kỳ chỉ có trong chu kỳ)
             # (30/11/2026) mục CHUNG (trứng) chỉ hiện ở thu ngân khi tháng đó còn chia chung (T12: trứng gom hết cho Fresh)
             "chung": [k for k in muc if MUC[k].get("chung") and not cfg_thang[k].get("chi_fresh")],
@@ -929,6 +953,8 @@ def loc_theo_phan_line(ngay_str, ten, items):
       "chua_phan_line"        -> ngày đó chưa có bài phân line (hoặc tháng chưa cài mục tiêu) -> không ghi
       "khong_co_ten"          -> bạn không có trong line thu ngân / fresh (hoặc vai trò không có mục tiêu)
       "khong_muc_nao"         -> có trong line nhưng không mục nào bạn báo là mục được giao"""
+    if la_ngay_nghi(ngay_str):
+        return {}, list(items), "ngay_nghi"  # (24/12/2026) ngày tạm nghỉ MTKM -> không ghi
     ch = tinh_cua_hang(ngay_str)
     pl = storage.get_phan_line(ngay_str)
     if ch is None or not pl:
@@ -959,6 +985,8 @@ def tra_loi_loc(ten, ngay_str, items_ghi, bo, ly_do, ghi=None, hom_nay=True):
     """Câu bot trả lời sau khi lọc theo phân line."""
     ngay_txt = "hôm nay" if hom_nay else f"ngày {ngay_str[8:10]}/{ngay_str[5:7]}"
     ten_bo = ", ".join(NHAN_NGAN.get(k, k) for k in bo)
+    if ly_do == "ngay_nghi":
+        return f"{ten}: {tb_ngay_nghi(ngay_str)[2:]} Bạn không cần báo số hôm đó ạ."
     if ly_do == "chua_phan_line":
         return (f"❌ {ten}: {ngay_txt} chưa có bài phân line nên em chưa ghi nhận số này ạ – "
                 "có phân line rồi bạn báo lại giúp em nhé.")

@@ -362,6 +362,8 @@ def build_the_chot_so(ngay_str, kq):
            for k in dict.fromkeys(ch["thu_ngan"] + ch["fresh"]) if ch["muc"][k]["mt_mai"] is not None]
     if mai:
         dau.append(_hop_canh_bao(["MT ngày mai (đã dồn phần thiếu/dư): " + " · ".join(mai)], NEN_XANH, CHU_XANH))
+    elif ch.get("mai_nghi"):  # (24/12/2026) ngày mai tạm nghỉ MTKM
+        dau.append(_hop_canh_bao(["Ngày mai " + ch["mai_nghi"][2:]], NEN_XANH, CHU_XANH))
     # (03/11/2026) Phần từng bạn đã tách sang lệnh THU NGÂN / FRESH (tổng kết 3 ngày)
     # Phần 3: cảnh báo + nhận xét + chú thích
     canh_bao = []

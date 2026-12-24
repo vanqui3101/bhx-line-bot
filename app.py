@@ -2339,6 +2339,10 @@ def handle_text_message(event):
                 # (01/11/2026) Trả ngay THẺ MỤC TIÊU NGÀY TỪNG BẠN (thẻ riêng, không dính MTKM)
                 # (03/12/2026) anh Quí: tách 2 thẻ riêng — 1 THU NGÂN, 1 FRESH
                 cac_the = []
+                if muc_tieu_ngay.la_ngay_nghi(ngay_str):  # (24/12/2026) ngày tạm nghỉ MTKM: chỉ lưu line, không chia
+                    reply_text(messaging_api, event.reply_token,
+                               "Em nhận line này rồi ạ. " + muc_tieu_ngay.tb_ngay_nghi(ngay_str))
+                    return
                 try:
                     ch = muc_tieu_ngay.tinh_cua_hang(ngay_str)
                     if ch is not None:
@@ -2442,6 +2446,9 @@ def handle_text_message(event):
                 else:
                     ngay_xh = f"{_now_vn_datetime().year}-{int(_m_xh.group(4)):02d}-{int(_m_xh.group(3)):02d}"
                 dm_xh = f"{ngay_xh[8:10]}/{ngay_xh[5:7]}"
+                if muc_tieu_ngay.la_ngay_nghi(ngay_xh):  # (24/12/2026)
+                    notify_text(messaging_api, event.reply_token, target_id, muc_tieu_ngay.tb_ngay_nghi(ngay_xh))
+                    return
                 kq_ng = muc_tieu_ngay.tinh_tung_ban_ngay(vai_tro_xh, ngay_xh)
                 if not kq_ng or not kq_ng["so_nguoi"]:
                     notify_text(messaging_api, event.reply_token, target_id,
@@ -2484,6 +2491,10 @@ def handle_text_message(event):
                 m_ngay = re.search(r"(\d{1,2})\s*[/-]\s*(\d{1,2})", text_kd)
                 if m_ngay:
                     ngay_chot = f"{_now_vn_datetime().year}-{int(m_ngay.group(2)):02d}-{int(m_ngay.group(1)):02d}"
+                if muc_tieu_ngay.la_ngay_nghi(ngay_chot):  # (24/12/2026) ngày tạm nghỉ MTKM: không chốt, không lưu
+                    notify_text(messaging_api, event.reply_token, target_id,
+                                muc_tieu_ngay.tb_ngay_nghi(ngay_chot) + " Ngày này không chốt số anh ạ.")
+                    return
                 kq_chot = muc_tieu_ngay.tinh_chot_so(ngay_chot)
                 if kq_chot is not None:
                     try:

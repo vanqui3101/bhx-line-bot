@@ -27,6 +27,7 @@ from datetime import datetime, timedelta
 import storage
 from muc_tieu_ngay import MUC_TIEU_THANG as _MTN_THANG  # (29/11/2026) dùng chung số mục tiêu T12
 from muc_tieu_ngay import MUC as _MTN_MUC  # (12/12/2026) mã/trường + vai trò các mục rau củ theo mã
+from muc_tieu_ngay import la_ngay_nghi as _la_ngay_nghi, tb_ngay_nghi as _tb_ngay_nghi  # (24/12/2026)
 
 _T12 = _MTN_THANG["2026-12"]
 
@@ -293,6 +294,9 @@ def tinh_mtkm(ngay_bc_str):
     if not cau_hinh:
         ket_qua["ghi_chu"].append("Chưa cài mục tiêu MTKM cho tháng này")
         return ket_qua
+    if _la_ngay_nghi(ngay_bc_str):
+        # (24/12/2026) ngày tạm nghỉ MTKM: thẻ trong ngày chỉ ghi "tạm nghỉ"; lũy kế (menu) vẫn tính bình thường
+        ket_qua["nghi"] = _tb_ngay_nghi(ngay_bc_str)
 
     da_luu = storage.get_category_reports_range(_s(dau_thang), _s(ngay_bc))
     theo_ngay = {}     # key -> {date: value}
@@ -447,6 +451,11 @@ def _fmt(v, don_vi):
 def tom_tat_text(kq):
     """Bản chữ ngắn gọn (dùng cho tin xác nhận khi nạp file + AI phân tích)."""
     dong = []
+    if kq.get("nghi"):  # (24/12/2026) ngày tạm nghỉ MTKM: chỉ báo lũy kế, không có MT ngày
+        dong.append(kq["nghi"])
+        for s in kq.get("dong", []):
+            dong.append(f"{s['ten']}: hôm nay {_fmt(s['hom_nay'], s['don_vi'])} · lũy kế {_fmt(s['luy_ke'], s['don_vi'])}")
+        return "\n".join(dong)
     for s in kq.get("dong", []):
         if s.get("tien_do_rieng") is not None:
             dong.append(f"{s['ten']}: hôm nay {_fmt(s['hom_nay'], s['don_vi'])} / MT ngày {_fmt(s['mt_ngay'], s['don_vi'])}"
