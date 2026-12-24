@@ -22,6 +22,15 @@ import storage
 KHOA_BAM = "856d7669f4e95fa79536196032339eacd2c753c174a790cb24e95c51df31e41f"
 MA_QUAN_LY = "227216"  # anh Quí — không tính vào báo cáo
 CA_BD = {1: "05:30", 2: "08:00", 3: "12:00", 4: "14:00", 5: "16:00", 6: "18:00"}
+# (24/12/2026) anh Quí: giờ vào ca riêng từng bạn (theo mã NV, dự phòng theo tên) — Son vào ca 1 lúc 6h00
+GIO_RIENG = {"237175": {1: "06:00"}}
+GIO_RIENG_TEN = {"Son": {1: "06:00"}}
+
+
+def gio_vao_ca(ma, ten, ca):
+    """Giờ bắt đầu ca của 1 bạn (có giờ riêng thì lấy giờ riêng)."""
+    rieng = GIO_RIENG.get(str(ma)) or GIO_RIENG_TEN.get(str(ten or "").strip()) or {}
+    return rieng.get(ca, CA_BD[ca])
 LUC_HET_NGAY = "23:59"  # nạp số ngày đã qua -> coi như đã hết ngày (xét đủ mọi ca)
 
 _LENH = re.compile(r"^\s*cham\s*cong(?:\s+(\d{1,2})\s*[/-]\s*(\d{1,2}))?\s*[.!?]*\s*$")
@@ -181,7 +190,7 @@ def danh_gia(data, luc_nap):
             continue
         ct = kq["chi_tiet"].setdefault(p["ma"], {"ten": ten, "kq": None, "phut": 0})
         ca_dau = cas[0]
-        bd = CA_BD[ca_dau]
+        bd = gio_vao_ca(p["ma"], ten, ca_dau)
         c = cham.get(p["ma"])
         if not c:
             if luc_nap and _phut(luc_nap) < _phut(bd):
