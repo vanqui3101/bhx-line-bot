@@ -90,6 +90,7 @@ import menu_bot
 import mtkm_sieu_thi_phu  # (15/11/2026) MTKM nấm siêu thị phụ (14536 Mỹ Xuyên), tách riêng 8363
 import ton_kho_dai_han  # (27/11/2026) Tồn kho dài hạn 20 mã — lệnh "TKDH"
 import lich_ban  # (04/12/2026) Lịch bận hàng tuần — chỉ chạy trong nhóm LICH_BAN_GROUP_ID
+import nhom_duy_nhat  # (24/12/2026) Bot chỉ ở 1 nhóm (Ca86dd4b...), các nhóm khác rời hết
 import khao_sat  # (20/12/2026) Khảo sát tất niên 2026 — nhắn riêng 8 bạn, nút bấm, 21h 21/12 tổng hợp gửi anh
 import nhac_viec  # (04/12/2026) Nhắc NVĐD 18h/19h30 + chấm điểm sạch đẹp 16h/19h (nhắn riêng 1-1)
 import hoat_nao  # (04/12/2026) Hoạt náo 05–06/12: bảng 17 mã mục tiêu/đã bán, giao thu ngân
@@ -105,6 +106,10 @@ GOOGLE_DRIVE_FOLDER_ID = os.environ.get("GOOGLE_DRIVE_FOLDER_ID", "").strip()
 # nhiều ID cách nhau bằng dấu phẩy, VD: "Cxxxx1,Cxxxx2". Mọi nơi tự động gửi
 # tin (không phải trả lời theo lệnh) sẽ gửi tới TẤT CẢ nhóm trong danh sách.
 GROUP_IDS = [g.strip() for g in GROUP_ID.split(",") if g.strip()]
+# (24/12/2026) Anh Quí: bot CHỈ hoạt động trong 1 nhóm (nhom_duy_nhat.NHOM_GIU). Các nhóm khác
+# trong biến GROUP_ID chỉ còn để báo anh danh sách + rời nhóm; mọi tin tự động chỉ gửi nhóm giữ lại.
+_NHOM_NGOAI_ENV = [g for g in GROUP_IDS if nhom_duy_nhat.la_nhom_ngoai(g)]
+GROUP_IDS = [nhom_duy_nhat.NHOM_GIU]
 PUBLIC_BASE_URL = os.environ.get("PUBLIC_BASE_URL", "").rstrip("/")
 # Lịch hỗ trợ siêu thị khác mặc định (nạp sẵn nếu chưa có file nào được gửi lên).
 # Anh có thể gửi file Excel mới (cột Ngày | Tên | Ca làm) bất cứ lúc nào để thay lịch này.
@@ -163,6 +168,31 @@ def _boc_log_gui_tin(ten_ham, nhan):
     setattr(MessagingApi, ten_ham, _goi)
 _boc_log_gui_tin("reply_message", "LINE-REPLY")
 _boc_log_gui_tin("push_message", "LINE-PUSH")
+# (24/12/2026) CHẶN mọi tin gửi vào nhóm KHÁC nhóm giữ lại (nhom_duy_nhat) — chặn tại 1 chỗ
+# cho cả SDK (push_message) lẫn gọi thẳng API (requests.post .../message/push).
+_push_message_goc = MessagingApi.push_message
+def _push_message_chan_nhom(self, push_message_request, *args, **kwargs):
+    to = getattr(push_message_request, "to", None)
+    if nhom_duy_nhat.la_nhom_ngoai(to):
+        print(f"[NHOM-1] chan push vao nhom ngoai {to}")
+        return None
+    return _push_message_goc(self, push_message_request, *args, **kwargs)
+MessagingApi.push_message = _push_message_chan_nhom
+class _KetQuaBiChan:
+    status_code = 403
+    text = "bot chi hoat dong trong 1 nhom"
+    ok = False
+    def json(self):
+        return {}
+_requests_post_goc = requests.post
+def _requests_post_chan_nhom(url, *args, **kwargs):
+    if isinstance(url, str) and "/v2/bot/message/push" in url:
+        to = (kwargs.get("json") or {}).get("to")
+        if nhom_duy_nhat.la_nhom_ngoai(to):
+            print(f"[NHOM-1] chan push vao nhom ngoai {to}")
+            return _KetQuaBiChan()
+    return _requests_post_goc(url, *args, **kwargs)
+requests.post = _requests_post_chan_nhom
 # ---- Lệnh nhận diện (khớp cả khi gõ trong nhóm, không phân biệt hoa/thường) ----
 DT_COMMAND_PATTERN = re.compile(
     r"^\s*(dt|b[aá]o\s*c[aá]o\s*doanh\s*thu)\s*$", re.IGNORECASE
@@ -376,6 +406,15 @@ def _xu_ly_body_webhook(body):
             continue
         if eid:
             _danh_dau_su_kien(eid)
+        _src = ev.get("source") or {}
+        _gid = _src.get("groupId") or _src.get("roomId")
+        if _gid and nhom_duy_nhat.la_nhom_ngoai(_gid):
+            # (24/12/2026) nhóm ngoài: bot không xử lý gì; anh đã duyệt "thoát" thì rời luôn
+            try:
+                _su_kien_nhom_ngoai(ev, _gid)
+            except Exception:
+                traceback.print_exc()
+            continue
         giu.append(ev)
     if not giu:
         return
@@ -1729,9 +1768,128 @@ def _xu_ly_postback_khao_sat(event):
     return True
 
 
+# ---------------------------------------------------------------------------
+# (24/12/2026) BOT CHỈ Ở 1 NHÓM (xem nhom_duy_nhat.py)
+# ---------------------------------------------------------------------------
+def _hdr_line():
+    return {"Content-Type": "application/json", "Authorization": f"Bearer {CHANNEL_ACCESS_TOKEN}"}
+
+
+def _lay_ten_nhom(gid):
+    if not gid or gid[0] != "C":
+        return None
+    try:
+        r = requests.get(f"https://api.line.me/v2/bot/group/{gid}/summary", headers=_hdr_line(), timeout=15)
+        if r.status_code < 300:
+            return (r.json() or {}).get("groupName")
+        print(f"[NHOM-1] lay ten nhom {gid} loi {r.status_code} {r.text[:200]}")
+    except Exception:
+        traceback.print_exc()
+    return None
+
+
+def _roi_nhom(gid):
+    """Gọi API rời nhóm. Trả (ok, ket_qua)."""
+    loai = "group" if gid[0] == "C" else "room"
+    try:
+        r = _requests_post_goc(f"https://api.line.me/v2/bot/{loai}/{gid}/leave", headers=_hdr_line(), timeout=15)
+        print(f"[NHOM-1] roi nhom {gid}: {r.status_code} {r.text[:200]}")
+        if r.status_code < 300:
+            return True, "da roi"
+        return False, f"loi {r.status_code}"
+    except Exception as e:
+        traceback.print_exc()
+        return False, f"loi {e}"
+
+
+def _su_kien_nhom_ngoai(ev, gid):
+    """Sự kiện từ nhóm ngoài: ghi nhận nhóm; anh đã duyệt "thoát" thì rời ngay. Không trả lời gì."""
+    loai = ev.get("type")
+    moi = nhom_duy_nhat.ghi_nhom(gid)
+    print(f"[NHOM-1] su kien {loai} tu nhom ngoai {gid} (moi={moi}) -> bo qua")
+    if loai == "leave":
+        nhom_duy_nhat.danh_dau_thoat(gid, "bi moi ra")
+        return
+    if nhom_duy_nhat.da_duyet_thoat():
+        if not any(n["gid"] == gid and n["ten"] for n in nhom_duy_nhat.danh_sach(chua_thoat=False)):
+            ten = _lay_ten_nhom(gid)
+            if ten:
+                nhom_duy_nhat.dat_ten(gid, ten)
+        ok, kq = _roi_nhom(gid)
+        if ok:
+            nhom_duy_nhat.danh_dau_thoat(gid, kq)
+
+
+_NHOM_DA_NAP = {"v": False}
+
+
+def _nhom_nap_va_lay_ten():
+    if not _NHOM_DA_NAP["v"]:
+        for g in _NHOM_NGOAI_ENV:
+            nhom_duy_nhat.ghi_nhom(g)
+        _NHOM_DA_NAP["v"] = True
+    ds = nhom_duy_nhat.danh_sach()
+    for n in ds:
+        if not n["ten"]:
+            ten = _lay_ten_nhom(n["gid"])
+            if ten:
+                nhom_duy_nhat.dat_ten(n["gid"], ten)
+                n["ten"] = ten
+    return ds
+
+
+def _nhom_kiem_tra():
+    """5 phút/lần: lần đầu gom danh sách nhóm khác, gửi riêng anh 1 tin để anh duyệt "thoát"."""
+    try:
+        if nhom_duy_nhat.da_bao_anh() or nhom_duy_nhat.da_duyet_thoat():
+            if not _NHOM_DA_NAP["v"]:
+                for g in _NHOM_NGOAI_ENV:
+                    nhom_duy_nhat.ghi_nhom(g)
+                _NHOM_DA_NAP["v"] = True
+            return
+        anh = lich_ban.get_quan_ly_uid()
+        if not anh:
+            print("[NHOM-1] chua co ID anh Qui -> chua bao danh sach nhom")
+            return
+        ds = _nhom_nap_va_lay_ten()
+        if not ds:
+            nhom_duy_nhat.dat_da_bao_anh()
+            print("[NHOM-1] khong co nhom ngoai nao")
+            return
+        if _gui_line_json(None, anh, [_tin_v2(nhom_duy_nhat.tin_bao_anh(ds))]):
+            nhom_duy_nhat.dat_da_bao_anh()
+            print(f"[NHOM-1] da bao anh {len(ds)} nhom ngoai")
+    except Exception:
+        traceback.print_exc()
+
+
+def _xu_ly_lenh_nhom(event, text, target_id):
+    """Anh Quí (chat riêng) nhắn "thoát" / "ds nhóm". Người khác nhắn thì bỏ qua (trả False)."""
+    anh = lich_ban.get_quan_ly_uid()
+    uid = getattr(event.source, "user_id", None)
+    if not anh or uid != anh:
+        return False
+    ds = _nhom_nap_va_lay_ten()
+    if nhom_duy_nhat.la_lenh_ds(text):
+        noi_dung = nhom_duy_nhat.tin_bao_anh(ds) if ds else "Bot không còn ở nhóm nào khác ngoài nhóm chính."
+        _gui_line_json(event.reply_token, target_id, [_tin_v2(noi_dung)])
+        return True
+    ok, loi = [], []
+    for n in ds:
+        thanh_cong, kq = _roi_nhom(n["gid"])
+        nhom_duy_nhat.danh_dau_thoat(n["gid"], kq)
+        (ok if thanh_cong else loi).append(n)
+    nhom_duy_nhat.dat_duyet_thoat()
+    nhom_duy_nhat.dat_da_bao_anh()
+    print(f"[NHOM-1] anh duyet thoat: roi {len(ok)}, loi {len(loi)}")
+    _gui_line_json(event.reply_token, target_id, [_tin_v2(nhom_duy_nhat.tin_ket_qua(ok, loi))])
+    return True
+
+
 def _lich_ban_kiem_tra():
     """Chạy 5 phút/lần (scheduler): mở đợt thứ 7 9h00 + gửi bảng chốt 20h30."""
     _khao_sat_kiem_tra()  # (20/12/2026) khảo sát tất niên đi chung lịch 5 phút
+    _nhom_kiem_tra()  # (24/12/2026) báo anh danh sách nhóm khác (1 lần) để anh duyệt "thoát"
     try:
         now = _now_vn_datetime()
         gid = lich_ban.LICH_BAN_GROUP_ID
@@ -2011,6 +2169,10 @@ def handle_text_message(event):
             target_id = event.source.group_id
         else:
             target_id = getattr(event.source, "user_id", None)
+        # (24/12/2026) Anh Quí nhắn riêng "thoát" / "ds nhóm" -> rời các nhóm khác / xem danh sách
+        if source_type == "user" and (nhom_duy_nhat.la_lenh_thoat(text) or nhom_duy_nhat.la_lenh_ds(text)):
+            if _xu_ly_lenh_nhom(event, text, target_id):
+                return
         # NHẬT KÝ TIN NHẮN NHÂN VIÊN (MỚI 08/09/2026) — lưu lại MỌI tin nhắn
         # trong nhóm của bạn nào đã ĐĂNG KÝ tên (qua "DK <Tên>" hoặc tự học
         # qua tag bài phân line), làm "báo cáo thực tế" cho tính năng "nhận
