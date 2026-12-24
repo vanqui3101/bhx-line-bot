@@ -584,6 +584,18 @@ def _xu_ly_lenh_do_luong(event, text_kd, source_type, target_id):
 def _xu_ly_postback_do_luong(event):
     """Nút tên trong menu: anh bấm -> bảng hiện trong nhóm; bạn bấm tên mình -> gửi riêng; bấm tên khác -> báo lỗi."""
     data = getattr(event.postback, "data", "") or ""
+    if data == "mtnv_xh":
+        # (24/12/2026) nút "Xếp hạng tháng": chỉ anh Quí — gửi riêng anh, không hiện trong nhóm
+        uid = getattr(event.source, "user_id", None)
+        now = _now_vn_datetime()
+        if uid and uid == lich_ban.get_quan_ly_uid():
+            ok = _gui_line_json(None, uid, [do_luong.the_xep_hang(now.year, now.month, now.date())])
+            print(f"[DO-LUONG] nut xep hang -> gui rieng anh: {'OK' if ok else 'LOI'}")
+            if not ok:
+                _gui_line_json(event.reply_token, None, [_tin_v2("Em chưa gửi riêng được bảng xếp hạng cho anh, anh nhắn riêng bot \"xếp hạng tháng\" giúp em.")])
+        else:
+            _gui_line_json(event.reply_token, None, [_tin_v2("Chỉ anh Quí xem được bảng xếp hạng tháng ạ.")])
+        return True
     if not data.startswith("mtnv|"):
         return False
     ten = data.split("|", 1)[1]

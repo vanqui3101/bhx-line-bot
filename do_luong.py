@@ -370,6 +370,9 @@ def the_menu(nam, thang):
             for i in range(0, len(nut), 2)]
     if len(MENU) % 2:
         hang[-1]["contents"].append({"type": "box", "layout": "vertical", "flex": 1, "contents": [_t(".", size="xs", color="#FFFFFF")]})
+    hang.append({"type": "separator", "margin": "md"})
+    hang.append({"type": "button", "style": "primary", "color": "#1D9E75", "height": "sm", "margin": "md",
+                 "action": {"type": "postback", "label": "🏁 Xếp hạng tháng", "data": "mtnv_xh"}})
     return {"type": "flex", "altText": "Menu bảng tháng nhân viên",
             "contents": {"type": "bubble", "header": {"type": "box", "layout": "vertical",
                                                       "backgroundColor": "#E1F5EE", "contents": [
