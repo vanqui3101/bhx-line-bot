@@ -91,6 +91,7 @@ import mtkm_sieu_thi_phu  # (15/11/2026) MTKM nấm siêu thị phụ (14536 M�
 import ton_kho_dai_han  # (27/11/2026) Tồn kho dài hạn 20 mã — lệnh "TKDH"
 import lich_ban  # (04/12/2026) Lịch bận hàng tuần — chỉ chạy trong nhóm LICH_BAN_GROUP_ID
 import nhom_duy_nhat  # (24/12/2026) Bot chỉ ở 1 nhóm (Ca86dd4b...), các nhóm khác rời hết
+import cham_cong  # (24/12/2026) Kiểm tra chấm công BHXWork: trễ / thiếu ca / không chấm — báo anh ~18h
 import khao_sat  # (20/12/2026) Khảo sát tất niên 2026 — nhắn riêng 8 bạn, nút bấm, 21h 21/12 tổng hợp gửi anh
 import nhac_viec  # (04/12/2026) Nhắc NVĐD 18h/19h30 + chấm điểm sạch đẹp 16h/19h (nhắn riêng 1-1)
 import hoat_nao  # (04/12/2026) Hoạt náo 05–06/12: bảng 17 mã mục tiêu/đã bán, giao thu ngân
@@ -442,6 +443,98 @@ def _dam_bao_tho_webhook():
             t = _thr.Thread(target=_vong_xu_ly_webhook, name="xu-ly-webhook", daemon=True)
             t.start()
             _THO_XU_LY["t"] = t
+
+
+@app.route("/cham-cong/nap", methods=["POST"])
+def cham_cong_nap():
+    """(24/12/2026) Việc chạy tự động trên Chrome máy anh Quí nạp số phân ca + chấm công BHXWork."""
+    try:
+        data = json.loads(request.get_data(as_text=True) or "{}")
+    except Exception:
+        return {"ok": False, "loi": "json"}, 400
+    if not cham_cong.khoa_dung(data.get("khoa")):
+        abort(403)
+    now = _now_vn_datetime()
+    ngay, luc = now.strftime("%Y-%m-%d"), now.strftime("%H:%M")
+    if data.get("ngay") and data.get("ngay") != ngay:
+        return {"ok": False, "loi": f"ngay nap {data.get('ngay')} khac hom nay {ngay}"}, 400
+    if data.get("loi"):
+        cham_cong.luu_loi(ngay, data.get("loi"), luc)
+        print(f"[CHAM-CONG] ghi loi {ngay} {luc}: {data.get('loi')}")
+        return {"ok": True, "ghi_loi": True}
+    chuan, loi = cham_cong.kiem_tra_du_lieu(data)
+    if loi:
+        cham_cong.luu_loi(ngay, loi, luc)
+        print(f"[CHAM-CONG] du lieu loi {ngay} {luc}: {loi}")
+        return {"ok": False, "loi": loi}, 400
+    cham_cong.luu_so(ngay, chuan, luc)
+    print(f"[CHAM-CONG] nap so {ngay} {luc}: phan ca {len(chuan['phan_ca'])}, cham {len(chuan['cham'])}")
+    da_gui = _cham_cong_gui_anh(ngay, now, chi_khi_toi_gio=True)
+    return {"ok": True, "luc": luc, "so_phan_ca": len(chuan["phan_ca"]), "so_cham": len(chuan["cham"]),
+            "da_gui_anh": da_gui, "bao_cao": cham_cong.tin_bao_cao(ngay, chuan, luc)}
+
+
+def _cham_cong_gui_anh(ngay, now, chi_khi_toi_gio=False):
+    """Gửi riêng anh báo cáo chấm công (1 lần/ngày). Trả True nếu vừa gửi."""
+    if cham_cong.da_moc(ngay, "bao_anh"):
+        return False
+    if chi_khi_toi_gio and now.strftime("%H:%M") < cham_cong.GIO_GUI_ANH:
+        return False
+    data, luc_nap, _, _ = cham_cong.lay(ngay)
+    anh = lich_ban.get_quan_ly_uid()
+    if not data or not anh:
+        return False
+    if _gui_line_json(None, anh, [_tin_v2(cham_cong.tin_bao_cao(ngay, data, luc_nap))]):
+        cham_cong.dat_moc(ngay, "bao_anh")
+        print(f"[CHAM-CONG] da gui anh bao cao {ngay} (so luc {luc_nap})")
+        return True
+    return False
+
+
+def _cham_cong_18h15():
+    """Dự phòng 18h15: chưa gửi thì gửi bằng số mới nhất; chưa có số thì báo anh 1 lần."""
+    try:
+        now = _now_vn_datetime()
+        ngay = now.strftime("%Y-%m-%d")
+        if cham_cong.da_moc(ngay, "bao_anh"):
+            return
+        if _cham_cong_gui_anh(ngay, now):
+            return
+        if cham_cong.da_moc(ngay, "bao_chua_co"):
+            return
+        anh = lich_ban.get_quan_ly_uid()
+        _, _, loi, luc_loi = cham_cong.lay(ngay)
+        if anh and _gui_line_json(None, anh, [_tin_v2(cham_cong.tin_chua_co(ngay, loi, luc_loi))]):
+            cham_cong.dat_moc(ngay, "bao_chua_co")
+            print(f"[CHAM-CONG] 18h15 chua co so {ngay} -> da bao anh")
+    except Exception:
+        traceback.print_exc()
+
+
+def _xu_ly_lenh_cham_cong(event, text, source_type, target_id):
+    """Lệnh "chấm công" (hoặc "chấm công 23/12"): trả lời bảng mới nhất — tin trả lời miễn phí.
+    Trong nhóm: ai gõ cũng được. Chat riêng: chỉ anh Quí. Trả True nếu đã xử lý."""
+    lenh = cham_cong.doc_lenh(text)
+    if lenh is None:
+        return False
+    if source_type == "user" and getattr(event.source, "user_id", None) != lich_ban.get_quan_ly_uid():
+        return False
+    now = _now_vn_datetime()
+    dd, mm = lenh
+    if dd:
+        nam = now.year if mm <= now.month else now.year - 1
+        try:
+            ngay = _dt(nam, mm, dd).strftime("%Y-%m-%d")
+        except ValueError:
+            _gui_line_json(event.reply_token, None, [_tin_v2("Ngày không hợp lệ, anh gõ lại dạng \"chấm công 23/12\" giúp em.")])
+            return True
+    else:
+        ngay = now.strftime("%Y-%m-%d")
+    data, luc_nap, loi, luc_loi = cham_cong.lay(ngay)
+    noi_dung = cham_cong.tin_bao_cao(ngay, data, luc_nap) if data else cham_cong.tin_chua_co(ngay, loi, luc_loi)
+    _gui_line_json(event.reply_token, target_id if source_type == "user" else None, [_tin_v2(noi_dung)])
+    print(f"[CHAM-CONG] lenh tu {source_type} -> {ngay} ({'co so' if data else 'chua co'})")
+    return True
 
 
 @app.route("/callback", methods=["POST"])
@@ -1205,6 +1298,10 @@ if BAT_NHAC_TU_DONG:
 scheduler.add_job(lambda: _lich_ban_kiem_tra(),
                    CronTrigger(minute="*/5", timezone=_TZ_VN_SCHEDULER),
                    misfire_grace_time=240, coalesce=True, max_instances=1)
+# (24/12/2026) CHẤM CÔNG: 18h15 dự phòng — chưa gửi anh thì gửi bằng số mới nhất / báo chưa có số
+scheduler.add_job(lambda: _cham_cong_18h15(),
+                   CronTrigger(hour=18, minute=15, timezone=_TZ_VN_SCHEDULER),
+                   misfire_grace_time=1800, coalesce=True, max_instances=1)
 # (04/12/2026) NHẮC VIỆC NHẮN RIÊNG — 18h NVĐD, 19h chấm điểm (anh + Thi), 19h30 NVĐD lần 2,
 # 21h báo anh ai chưa xác nhận
 # (08/12/2026) Thi đổi thành 10h + 17h + 19h (trước là 16h + 19h); 22h30 nhắc Thi đi ngủ sớm
@@ -2172,6 +2269,10 @@ def handle_text_message(event):
         # (24/12/2026) Anh Quí nhắn riêng "thoát" / "ds nhóm" -> rời các nhóm khác / xem danh sách
         if source_type == "user" and (nhom_duy_nhat.la_lenh_thoat(text) or nhom_duy_nhat.la_lenh_ds(text)):
             if _xu_ly_lenh_nhom(event, text, target_id):
+                return
+        # (24/12/2026) "chấm công" -> bảng chấm công mới nhất (nhóm: ai cũng gõ được; riêng: anh Quí)
+        if cham_cong.doc_lenh(text) is not None:
+            if _xu_ly_lenh_cham_cong(event, text, source_type, target_id):
                 return
         # NHẬT KÝ TIN NHẮN NHÂN VIÊN (MỚI 08/09/2026) — lưu lại MỌI tin nhắn
         # trong nhóm của bạn nào đã ĐĂNG KÝ tên (qua "DK <Tên>" hoặc tự học
