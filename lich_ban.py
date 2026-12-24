@@ -246,6 +246,10 @@ def lay_dang_ky(tuan_bd):
 def luu_tre(tuan_bd, ten, uid, muc, gio):
     conn = _conn()
     with conn:
+        # (24/12/2026) nhật ký nộp trễ (giữ lại kể cả khi anh duyệt/xóa) — dùng cho bảng đo lường tháng
+        conn.execute("CREATE TABLE IF NOT EXISTS lich_ban_tre_log (tuan_bd TEXT NOT NULL, ten TEXT NOT NULL, gio TEXT, "
+                     "PRIMARY KEY (tuan_bd, ten))")
+        conn.execute("INSERT OR IGNORE INTO lich_ban_tre_log (tuan_bd, ten, gio) VALUES (?, ?, ?)", (tuan_bd, ten, gio))
         conn.execute("INSERT INTO lich_ban_tre (tuan_bd, ten, user_id, data_json, gio) VALUES (?, ?, ?, ?, ?) "
                      "ON CONFLICT(tuan_bd, ten) DO UPDATE SET user_id=excluded.user_id, "
                      "data_json=excluded.data_json, gio=excluded.gio",

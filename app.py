@@ -91,7 +91,8 @@ import mtkm_sieu_thi_phu  # (15/11/2026) MTKM nấm siêu thị phụ (14536 M�
 import ton_kho_dai_han  # (27/11/2026) Tồn kho dài hạn 20 mã — lệnh "TKDH"
 import lich_ban  # (04/12/2026) Lịch bận hàng tuần — chỉ chạy trong nhóm LICH_BAN_GROUP_ID
 import nhom_duy_nhat  # (24/12/2026) Bot chỉ ở 1 nhóm (Ca86dd4b...), các nhóm khác rời hết
-import cham_cong  # (24/12/2026) Kiểm tra chấm công BHXWork: trễ / thiếu ca / không chấm — báo anh ~18h
+import cham_cong  # (24/12/2026) Kiểm tra chấm công BHXWork: trễ / bỏ ca / không chấm
+import do_luong  # (24/12/2026) Bảng đo lường tháng từng bạn + "menu nhân viên" + xếp hạng tháng
 import khao_sat  # (20/12/2026) Khảo sát tất niên 2026 — nhắn riêng 8 bạn, nút bấm, 21h 21/12 tổng hợp gửi anh
 import nhac_viec  # (04/12/2026) Nhắc NVĐD 18h/19h30 + chấm điểm sạch đẹp 16h/19h (nhắn riêng 1-1)
 import hoat_nao  # (04/12/2026) Hoạt náo 05–06/12: bảng 17 mã mục tiêu/đã bán, giao thu ngân
@@ -543,6 +544,129 @@ def _xu_ly_lenh_cham_cong(event, text, source_type, target_id):
     _gui_line_json(event.reply_token, target_id if source_type == "user" else None, [_tin_v2(noi_dung)])
     print(f"[CHAM-CONG] lenh tu {source_type} -> {ngay} ({'co so' if data else 'chua co'})")
     return True
+
+
+# ---------------------------------------------------------------------------
+# (24/12/2026) BẢNG ĐO LƯỜNG THÁNG (xem do_luong.py)
+# ---------------------------------------------------------------------------
+_LENH_MENU_NV = re.compile(r"^\s*menu\s*nhan\s*vien\s*$")
+_LENH_XH_THANG = re.compile(r"^\s*xep\s*hang\s*thang(?:\s+(\d{1,2}))?\s*$")
+
+
+def _xu_ly_lenh_do_luong(event, text_kd, source_type, target_id):
+    t = (text_kd or "").strip().lower()
+    la_anh = getattr(event.source, "user_id", None) == lich_ban.get_quan_ly_uid()
+    now = _now_vn_datetime()
+    if _LENH_MENU_NV.match(t):
+        if not la_anh:
+            return False
+        _gui_line_json(event.reply_token, target_id if source_type == "user" else None,
+                       [do_luong.the_menu(now.year, now.month)])
+        print(f"[DO-LUONG] menu nhan vien -> {source_type}")
+        return True
+    m = _LENH_XH_THANG.match(t)
+    if m:
+        if not la_anh:
+            return False
+        if source_type != "user":
+            _gui_line_json(event.reply_token, None, [_tin_v2("Bảng xếp hạng tháng anh nhắn riêng với bot giúp em nha.")])
+            return True
+        thang = int(m.group(1)) if m.group(1) else now.month
+        if not 1 <= thang <= 12:
+            return False
+        nam = now.year if thang <= now.month else now.year - 1
+        _gui_line_json(event.reply_token, target_id, [do_luong.the_xep_hang(nam, thang, now.date())])
+        print(f"[DO-LUONG] xep hang thang {thang}/{nam} -> anh")
+        return True
+    return False
+
+
+def _xu_ly_postback_do_luong(event):
+    """Nút tên trong menu: anh bấm -> bảng hiện trong nhóm; bạn bấm tên mình -> gửi riêng; bấm tên khác -> báo lỗi."""
+    data = getattr(event.postback, "data", "") or ""
+    if not data.startswith("mtnv|"):
+        return False
+    ten = data.split("|", 1)[1]
+    uid = getattr(event.source, "user_id", None)
+    source_type = event.source.type
+    nhom = event.source.group_id if source_type == "group" else None
+    now = _now_vn_datetime()
+    la_anh = uid and uid == lich_ban.get_quan_ly_uid()
+    nguoi_bam = storage.get_ten_ngan_tu_user_id(uid) if uid else None
+    print(f"[DO-LUONG] bam {ten} boi {'anh' if la_anh else nguoi_bam} ({source_type})")
+    if ten not in do_luong.NV:
+        return True
+    if la_anh:
+        kq = do_luong.tinh_ban(ten, now.year, now.month, now.date())
+        _gui_line_json(event.reply_token, nhom or uid, [do_luong.the_ban(kq)])
+        return True
+    if not nguoi_bam:
+        _gui_line_json(event.reply_token, None, [_tin_v2(
+            "Bạn chưa đăng ký tên với bot, gõ \"DK <tên>\" (vd: DK Mi) rồi bấm lại giúp em nha.")])
+        return True
+    dx = lich_ban.danh_xung(nguoi_bam)
+    if nguoi_bam != ten:
+        _gui_line_json(event.reply_token, None, [_tin_v2(
+            f"{dx[0]} {nguoi_bam} ơi, {dx[1]} không có quyền xem bảng của {ten}. "
+            f"{dx[0]} chỉ bấm được tên của {dx[1]} thôi ạ.")])
+        return True
+    kq = do_luong.tinh_ban(ten, now.year, now.month, now.date())
+    ok = _gui_line_json(None, uid, [do_luong.the_ban(kq)])
+    print(f"[DO-LUONG] gui rieng {ten}: {'OK' if ok else 'LOI'}")
+    if not ok:
+        _gui_line_json(event.reply_token, None, [_tin_v2(
+            f"Em chưa gửi riêng được cho {dx[1]} {ten}. {dx[0]} kết bạn với bot rồi bấm lại giúp em nha.")])
+    return True
+
+
+@app.route("/do-luong/kiem-tra", methods=["POST"])
+def do_luong_kiem_tra():
+    """(24/12/2026) Nhờ LINE kiểm tra thẻ menu / bảng tháng / xếp hạng có hợp lệ không (API validate — KHÔNG gửi tin)."""
+    try:
+        data = json.loads(request.get_data(as_text=True) or "{}")
+    except Exception:
+        data = {}
+    if not cham_cong.khoa_dung(data.get("khoa")):
+        abort(403)
+    now = _now_vn_datetime()
+    ten = data.get("ten") if data.get("ten") in do_luong.NV else "Thi"
+    the = {"menu": do_luong.the_menu(now.year, now.month),
+           "bang": do_luong.the_ban(do_luong.tinh_ban(ten, now.year, now.month, now.date())),
+           "xep_hang": do_luong.the_xep_hang(now.year, now.month, now.date())}
+    kq = {}
+    for k, msg in the.items():
+        try:
+            r = _requests_post_goc("https://api.line.me/v2/bot/message/validate/push", headers=_hdr_line(),
+                                   json={"messages": [msg]}, timeout=15)
+            kq[k] = {"status": r.status_code, "loi": r.text[:500] if r.status_code >= 300 else "",
+                     "bytes": len(json.dumps(msg, ensure_ascii=False).encode())}
+        except Exception as e:
+            kq[k] = {"status": 0, "loi": str(e)}
+    return kq
+
+
+def _do_luong_luu(lui_ngay=0):
+    """Lưu số mục tiêu + báo cáo từng bạn (23h50 hôm nay, 0h10 hôm qua)."""
+    try:
+        ngay = (_now_vn_datetime() - _td(days=lui_ngay)).strftime("%Y-%m-%d")
+        print(f"[DO-LUONG] luu so ngay {ngay}: {do_luong.luu_ngay(ngay)}")
+    except Exception:
+        traceback.print_exc()
+
+
+def _do_luong_cuoi_thang():
+    """21h05 ngày cuối tháng: gửi riêng anh bảng xếp hạng tháng."""
+    try:
+        now = _now_vn_datetime()
+        if (now + _td(days=1)).month == now.month:
+            return
+        do_luong.luu_ngay(now.strftime("%Y-%m-%d"))
+        anh = lich_ban.get_quan_ly_uid()
+        if anh:
+            ok = _gui_line_json(None, anh, [do_luong.the_xep_hang(now.year, now.month, now.date())])
+            print(f"[DO-LUONG] xep hang cuoi thang -> anh: {'OK' if ok else 'LOI'}")
+    except Exception:
+        traceback.print_exc()
 
 
 @app.route("/callback", methods=["POST"])
@@ -1306,6 +1430,13 @@ if BAT_NHAC_TU_DONG:
 scheduler.add_job(lambda: _lich_ban_kiem_tra(),
                    CronTrigger(minute="*/5", timezone=_TZ_VN_SCHEDULER),
                    misfire_grace_time=240, coalesce=True, max_instances=1)
+# (24/12/2026) BẢNG ĐO LƯỜNG: lưu số từng bạn mỗi ngày + xếp hạng cuối tháng gửi anh
+scheduler.add_job(lambda: _do_luong_luu(0), CronTrigger(hour=23, minute=50, timezone=_TZ_VN_SCHEDULER),
+                   misfire_grace_time=3600, coalesce=True, max_instances=1)
+scheduler.add_job(lambda: _do_luong_luu(1), CronTrigger(hour=0, minute=10, timezone=_TZ_VN_SCHEDULER),
+                   misfire_grace_time=3600, coalesce=True, max_instances=1)
+scheduler.add_job(lambda: _do_luong_cuoi_thang(), CronTrigger(hour=21, minute=5, timezone=_TZ_VN_SCHEDULER),
+                   misfire_grace_time=1800, coalesce=True, max_instances=1)
 # (04/12/2026) NHẮC VIỆC NHẮN RIÊNG — 18h NVĐD, 19h chấm điểm (anh + Thi), 19h30 NVĐD lần 2,
 # 21h báo anh ai chưa xác nhận
 # (08/12/2026) Thi đổi thành 10h + 17h + 19h (trước là 16h + 19h); 22h30 nhắc Thi đi ngủ sớm
@@ -2281,6 +2412,9 @@ def handle_text_message(event):
         if cham_cong.doc_lenh_thang(text) is not None:
             if _xu_ly_lenh_cham_cong_thang(event, text, source_type, target_id):
                 return
+        # (24/12/2026) "menu nhân viên" / "xếp hạng tháng" (anh Quí)
+        if _xu_ly_lenh_do_luong(event, text_kd, source_type, target_id):
+            return
         # NHẬT KÝ TIN NHẮN NHÂN VIÊN (MỚI 08/09/2026) — lưu lại MỌI tin nhắn
         # trong nhóm của bạn nào đã ĐĂNG KÝ tên (qua "DK <Tên>" hoặc tự học
         # qua tag bài phân line), làm "báo cáo thực tế" cho tính năng "nhận
@@ -3072,6 +3206,11 @@ def handle_postback(event):
     bot chỉ trả đúng bảng."""
     try:
         if _xu_ly_postback_khao_sat(event):  # (20/12/2026) nút khảo sát tất niên
+            return
+    except Exception:
+        traceback.print_exc()
+    try:
+        if _xu_ly_postback_do_luong(event):  # (24/12/2026) nút tên trong "menu nhân viên"
             return
     except Exception:
         traceback.print_exc()
