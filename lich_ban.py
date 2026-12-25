@@ -28,6 +28,9 @@ import storage
 
 LICH_BAN_GROUP_ID = os.environ.get("LICH_BAN_GROUP_ID", "Ca86dd4b91c82b2bc3af529fdb2901fa8").strip()
 MA_QUAN_LY = "227216"
+# (25/12/2026) anh Quí: TẮT đăng ký lịch bận (không đăng thông báo thứ 7, không chốt, không ghi nhận tin nhắn).
+# Muốn bật lại: đổi BAT = True.
+BAT = False
 
 GIO_THONG_BAO = (9, 0)     # thứ 7, 9h00
 GIO_CHOT = (20, 30)        # 20h30 cùng ngày

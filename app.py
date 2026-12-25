@@ -2134,6 +2134,8 @@ def _lich_ban_kiem_tra():
     _khao_sat_kiem_tra()  # (20/12/2026) khảo sát tất niên đi chung lịch 5 phút
     _nhom_kiem_tra()  # (24/12/2026) báo anh danh sách nhóm khác (1 lần) để anh duyệt "thoát"
     try:
+        if not lich_ban.BAT:
+            return  # (25/12/2026) anh Quí tắt đăng ký lịch bận
         now = _now_vn_datetime()
         gid = lich_ban.LICH_BAN_GROUP_ID
         tuan = lich_ban.can_mo_tu_dong(now)
@@ -2175,6 +2177,13 @@ def _xu_ly_lich_ban(event, text, text_kd, source_type, target_id, messaging_api)
                                                    "em sẽ báo anh, bảng chốt 20h30 em tag anh.", {"q": uid})])
         return True
     if source_type != "group" or target_id != lich_ban.LICH_BAN_GROUP_ID:
+        return False
+    if not lich_ban.BAT:
+        # (25/12/2026) lịch bận đã tắt: chỉ trả lời lệnh lịch bận của anh, tin nhắn của các bạn bỏ qua
+        if (_LB_MO.match(text_kd) or _LB_CHOT.match(text_kd) or _LB_XEM.match(text_kd) or _LB_XOA.match(text_kd)) \
+                and uid and uid == lich_ban.get_quan_ly_uid():
+            _gui_line_json(rt, target_id, [_tin_v2("Đăng ký lịch bận đang tắt anh ạ.")])
+            return True
         return False
     qly = lich_ban.get_quan_ly_uid()
     now = _now_vn_datetime()
